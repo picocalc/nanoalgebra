@@ -1,8 +1,7 @@
 import { parseArgs } from "node:util";
 
-import { simplify, functions, printNode } from "#src";
-
 import type { TreeNode } from "#lib/nodes";
+import { simplify, functions, printNode } from "#src";
 
 const OPS = ["+", "-", "*", "/", "^", "%"];
 const VARS = ["pi", "e", "x"];
