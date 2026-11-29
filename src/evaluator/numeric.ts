@@ -14,7 +14,7 @@ import {
   type NumericalNode,
 } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
-import { isAbovePowThreshold, tryGetIntegerValue } from "#lib/shared";
+import { isAbovePowThreshold, isOne, tryGetIntegerValue } from "#lib/shared";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod, modPow } from "#math/modulo";
@@ -99,13 +99,9 @@ export function evaluateNumericDivide(
   right: NumericalNode,
 ): NumericalNode | null {
   if (left.type !== "FRACTION" && right.type !== "FRACTION") {
-    const d1 = toDecimal(left);
-    const d2 = toDecimal(right);
-    const diff = d1.exponent - d2.exponent;
-    if (isAbovePowThreshold(10n, diff)) return null;
-    return diff >= 0n
-      ? normalizeFraction(d1.whole * 10n ** diff, d2.whole)
-      : normalizeFraction(d1.whole, d2.whole * 10n ** -diff);
+    const aligned = alignDecimals(toDecimal(left), toDecimal(right));
+    if (!aligned) return null;
+    return normalizeFraction(aligned.c1, aligned.c2);
   }
 
   const f1 = tryToFraction(left);
@@ -131,7 +127,7 @@ export function evaluateNumericMod(
     ) {
       const mod = d2.whole * 10n ** d2.exponent;
       const pow10 = modPow(10n, d1.exponent, mod < 0n ? -mod : mod);
-      const rem = ((((d1.whole % mod) * pow10) % mod) + mod) % mod;
+      const rem = floorMod((d1.whole % mod) * pow10, mod);
       return new Integer(rem);
     }
   }
@@ -280,7 +276,8 @@ export function evaluateNumericPower(
     return isNegResult ? negate(mag) : mag;
   }
 
-  const wholeExp = expNum / expDen;
+  const remExp = floorMod(expNum, expDen);
+  const wholeExp = (expNum - remExp) / expDen;
 
   if (
     !isNegBase &&
@@ -293,10 +290,9 @@ export function evaluateNumericPower(
   }
 
   const extracted = normalizeFraction(numRoot.outside, denRoot.outside);
-  const outerFromRoot =
-    extracted.type === "INTEGER" && extracted.value === 1n
-      ? ONE
-      : evaluateIntegerPower(extracted, expNum);
+  const outerFromRoot = isOne(extracted)
+    ? ONE
+    : evaluateIntegerPower(extracted, expNum);
   if (outerFromRoot.type === "POWER") return null;
 
   const innerBase = normalizeFraction(numRoot.inside, denRoot.inside);
@@ -308,11 +304,8 @@ export function evaluateNumericPower(
   if (!outer) return null;
   if (isNegResult) outer = negate(outer);
 
-  const innerPower = new Power(
-    innerBase,
-    normalizeFraction(expNum % expDen, expDen),
-  );
-  if (outer.type === "INTEGER" && outer.value === 1n) return innerPower;
+  const innerPower = new Power(innerBase, normalizeFraction(remExp, expDen));
+  if (isOne(outer)) return innerPower;
 
   return new Multiply(outer, innerPower);
 }

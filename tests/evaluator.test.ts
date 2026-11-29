@@ -486,6 +486,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("8^(1/4)"))).toBe("2^(3/4)");
       expect(printNode(simplify("8^(1/4) - 2^(3/4)"))).toBe("0");
 
+      expect(printNode(simplify("2^(-1/2)"))).toBe("1/2 * 2^(1/2)");
+
       expect(printNode(simplify("(-2)^(1/3)"))).toBe("-2^(1/3)");
       expect(printNode(simplify("(-2)^(1/3) + 2^(1/3)"))).toBe("0");
       expect(printNode(simplify("(-2)^(1/3) * (-4)^(1/3)"))).toBe("2");
@@ -737,7 +739,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("(2pi)^3"))).toBe("8pi^3");
       expect(printNode(simplify("(pi*2)^3"))).toBe("8pi^3");
       expect(printNode(simplify("(2pi^-1)^-1"))).toBe("pi/2");
-      expect(printNode(simplify("2pi * 2^(-1/2)"))).toBe("2^(1/2) * pi");
+      expect(printNode(simplify("2pi * 2^(-1/2)"))).toBe("pi * 2^(1/2)");
     });
 
     it("handles division of constants", () => {
@@ -772,6 +774,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("2pi / e"))).toBe("2pi / e");
       expect(printNode(simplify("2e / pi"))).toBe("2e / pi");
 
+      expect(printNode(simplify("1 / pi"))).toBe("pi^-1");
       expect(printNode(simplify("pi / (1/pi)"))).toBe("pi^2");
     });
 
@@ -915,6 +918,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(2)^2"))).toBe("2");
       expect(printNode(simplify("sqrt(2)"))).toBe("2^(1/2)");
       expect(printNode(simplify("2 / sqrt(2)"))).toBe("2^(1/2)");
+      expect(printNode(simplify("-2 / sqrt(2)"))).toBe("-2^(1/2)");
 
       expect(printNode(simplify("sqrt(x)"))).toBe("x^(1/2)");
       expect(printNode(simplify("sqrt(x^2)"))).toBe("abs(x)");
