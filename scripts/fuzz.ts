@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-import { simplify, functions, printNode } from "nanoalgebra";
+import { simplify, functions, printNode } from "#src";
 
 import type { TreeNode } from "#lib/nodes";
 
