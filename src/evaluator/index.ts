@@ -94,7 +94,7 @@ export class Evaluator {
           return new Undefined(simplified);
         }
         if (args.length !== 1) return simplified;
-        if (name === "abs") return this.evaluateAbs(args[0]);
+        if (name === "abs") return this.abs(args[0]);
         if (name === "sqrt") {
           return this.power(args[0], HALF);
         }
@@ -229,7 +229,7 @@ export class Evaluator {
     return this.tryExponentiateSymbolic(left, right, expInt) ?? simplified;
   }
 
-  private evaluateAbs(node: TreeNode): TreeNode {
+  private abs(node: TreeNode): TreeNode {
     if (isNumerical(node)) return isNegativeNumber(node) ? negate(node) : node;
     if (isI(node)) return ONE;
     if (this.domain.isPositive(node)) return node;
@@ -238,10 +238,10 @@ export class Evaluator {
       const { coeff, factors } = extractFactors(node);
       const nonUnitFactors = factors.filter((f) => !isI(f));
       if (!isOne(coeff) || nonUnitFactors.length < factors.length) {
-        if (nonUnitFactors.length === 0) return this.evaluateAbs(coeff);
+        if (nonUnitFactors.length === 0) return this.abs(coeff);
         return this.multiply(
-          this.evaluateAbs(coeff),
-          this.evaluateAbs(this.multiplyAll(nonUnitFactors)),
+          this.abs(coeff),
+          this.abs(this.multiplyAll(nonUnitFactors)),
         );
       }
     }
@@ -645,7 +645,7 @@ export class Evaluator {
       ) {
         const base = this.domain.isPositive(innerBase)
           ? innerBase
-          : this.simplify(new FunctionCall("abs", [innerBase]));
+          : this.abs(innerBase);
         return this.power(base, newExp);
       }
 

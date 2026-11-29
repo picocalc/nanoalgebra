@@ -462,6 +462,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("8^(-2/3)"))).toBe("1/4");
       expect(printNode(simplify("32^-0.2"))).toBe("1/2");
 
+      expect(printNode(simplify("(-1)^(1/3)"))).toBe("-1");
       expect(printNode(simplify("(-8)^(1/3)"))).toBe("-2");
       expect(printNode(simplify("(-8)^(2/3)"))).toBe("4");
       expect(printNode(simplify("(-32)^0.2"))).toBe("-2");
