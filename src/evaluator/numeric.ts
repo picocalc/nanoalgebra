@@ -1,6 +1,7 @@
 import { ONE, ZERO } from "#lib/constants";
 import {
   alignDecimals,
+  negate,
   normalizeDecimal,
   normalizeFraction,
   toDecimal,
@@ -14,7 +15,8 @@ import {
 } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
 import { isAbovePowThreshold, tryGetIntegerValue } from "#lib/shared";
-import { extractNthRoot } from "#math/iroot";
+import { gcd } from "#math/gcd";
+import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod, modPow } from "#math/modulo";
 
 export function evaluateNumericFloorCeil(
@@ -233,36 +235,68 @@ export function evaluateNumericPower(
   const isNegBase = base.numerator < 0n;
   if (isNegBase && exp.denominator % 2n === 0n) return null;
 
-  const numRoot = extractNthRoot(
-    isNegBase ? -base.numerator : base.numerator,
-    exp.denominator,
-  );
-  const denRoot = extractNthRoot(base.denominator, exp.denominator);
+  const isNegResult = isNegBase && (exp.numerator & 1n) !== 0n;
 
-  if (numRoot.inside === 1n && denRoot.inside === 1n) {
-    const root = normalizeFraction(
-      isNegBase ? -numRoot.outside : numRoot.outside,
-      denRoot.outside,
-    );
-    return exp.numerator === 1n
-      ? root
-      : evaluateIntegerPower(root, exp.numerator);
+  let absNum = isNegBase ? -base.numerator : base.numerator;
+  let den = base.denominator;
+  let expNum = exp.numerator;
+  let expDen = exp.denominator;
+  let reducedBase = false;
+
+  const numPow = extractPerfectPower(absNum);
+  const denPow = extractPerfectPower(den);
+  const k =
+    absNum === 1n
+      ? denPow.exp
+      : den === 1n
+        ? numPow.exp
+        : gcd(numPow.exp, denPow.exp);
+
+  if (k > 1n) {
+    absNum = absNum === 1n ? 1n : numPow.base ** (numPow.exp / k);
+    den = den === 1n ? 1n : denPow.base ** (denPow.exp / k);
+    reducedBase = true;
+
+    const reducedExp = normalizeFraction(expNum * k, expDen);
+    if (reducedExp.type === "INTEGER") {
+      const mag = evaluateIntegerPower(
+        normalizeFraction(absNum, den),
+        reducedExp.value,
+      );
+      if (mag.type === "POWER") return null;
+      return isNegResult ? negate(mag) : mag;
+    }
+    expNum = reducedExp.numerator;
+    expDen = reducedExp.denominator;
   }
 
-  const wholeExp = exp.numerator / exp.denominator;
+  const numRoot = extractNthRoot(absNum, expDen);
+  const denRoot = extractNthRoot(den, expDen);
 
-  if (numRoot.outside === 1n && denRoot.outside === 1n && wholeExp === 0n) {
+  if (numRoot.inside === 1n && denRoot.inside === 1n) {
+    const root = normalizeFraction(numRoot.outside, denRoot.outside);
+    const mag = expNum === 1n ? root : evaluateIntegerPower(root, expNum);
+    if (mag.type === "POWER") return null;
+    return isNegResult ? negate(mag) : mag;
+  }
+
+  const wholeExp = expNum / expDen;
+
+  if (
+    !isNegBase &&
+    !reducedBase &&
+    numRoot.outside === 1n &&
+    denRoot.outside === 1n &&
+    wholeExp === 0n
+  ) {
     return null;
   }
 
-  const extracted = normalizeFraction(
-    isNegBase ? -numRoot.outside : numRoot.outside,
-    denRoot.outside,
-  );
+  const extracted = normalizeFraction(numRoot.outside, denRoot.outside);
   const outerFromRoot =
     extracted.type === "INTEGER" && extracted.value === 1n
       ? ONE
-      : evaluateIntegerPower(extracted, exp.numerator);
+      : evaluateIntegerPower(extracted, expNum);
   if (outerFromRoot.type === "POWER") return null;
 
   const innerBase = normalizeFraction(numRoot.inside, denRoot.inside);
@@ -270,12 +304,13 @@ export function evaluateNumericPower(
     wholeExp === 0n ? ONE : evaluateIntegerPower(innerBase, wholeExp);
   if (outerFromWhole.type === "POWER") return null;
 
-  const outer = evaluateNumericMultiply(outerFromRoot, outerFromWhole);
+  let outer = evaluateNumericMultiply(outerFromRoot, outerFromWhole);
   if (!outer) return null;
+  if (isNegResult) outer = negate(outer);
 
   const innerPower = new Power(
     innerBase,
-    normalizeFraction(exp.numerator % exp.denominator, exp.denominator),
+    normalizeFraction(expNum % expDen, expDen),
   );
   if (outer.type === "INTEGER" && outer.value === 1n) return innerPower;
 

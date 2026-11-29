@@ -472,7 +472,29 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(24) * sqrt(6)"))).toBe("12");
       expect(printNode(simplify("sqrt(24) / sqrt(6)"))).toBe("2");
 
+      expect(printNode(simplify("sqrt(2) + sqrt(8)"))).toBe("3 * 2^(1/2)");
+      expect(printNode(simplify("sqrt(2) + sqrt(8) - 3sqrt(2)"))).toBe("0");
+      expect(printNode(simplify("sqrt(2) * (sqrt(2) + sqrt(8))"))).toBe("6");
+      expect(printNode(simplify("(sqrt(2) + sqrt(8))^2"))).toBe("18");
+
+      expect(printNode(simplify("sqrt(20) + sqrt(45)"))).toBe("5 * 5^(1/2)");
+      expect(printNode(simplify("sqrt(50)"))).toBe("5 * 2^(1/2)");
+      expect(printNode(simplify("sqrt(128)"))).toBe("8 * 2^(1/2)");
+      expect(printNode(simplify("sqrt(539)"))).toBe("7 * 11^(1/2)");
+
+      expect(printNode(simplify("8^(1/4)"))).toBe("2^(3/4)");
+      expect(printNode(simplify("8^(1/4) - 2^(3/4)"))).toBe("0");
+
+      expect(printNode(simplify("(-2)^(1/3)"))).toBe("-2^(1/3)");
+      expect(printNode(simplify("(-2)^(1/3) + 2^(1/3)"))).toBe("0");
       expect(printNode(simplify("(-2)^(1/3) * (-4)^(1/3)"))).toBe("2");
+
+      expect(printNode(simplify("((-2)^(1/3) * (-3)^(1/3))^3"))).toBe("6");
+      expect(printNode(simplify("((-2)^(1/3) * 3^(1/3))^3"))).toBe("-6");
+
+      expect(printNode(simplify("(2^7)^(1/4)"))).toBe("2 * 2^(3/4)");
+      expect(printNode(simplify("2^(7/4)"))).toBe("2 * 2^(3/4)");
+      expect(printNode(simplify("sqrt(sqrt(2^7))"))).toBe("2 * 2^(3/4)");
 
       expect(printNode(simplify("sqrt(4x)"))).toBe("2x^(1/2)");
 
@@ -903,15 +925,6 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(x) / sqrt(x)^-1"))).toBe("(x^(1/2))^2");
 
       expect(printNode(simplify("(1 / sqrt(x)) * sqrt(x)"))).toBe("1");
-
-      expect(printNode(simplify("sqrt(2) + sqrt(8)"))).toBe("3 * 2^(1/2)");
-      expect(printNode(simplify("sqrt(2) + sqrt(8) - 3sqrt(2)"))).toBe("0");
-      expect(printNode(simplify("sqrt(2) * (sqrt(2) + sqrt(8))"))).toBe("6");
-      expect(printNode(simplify("(sqrt(2) + sqrt(8))^2"))).toBe("18");
-
-      expect(printNode(simplify("sqrt(20) + sqrt(45)"))).toBe("5 * 5^(1/2)");
-      expect(printNode(simplify("sqrt(50)"))).toBe("5 * 2^(1/2)");
-      expect(printNode(simplify("sqrt(539)"))).toBe("7 * 11^(1/2)");
     });
 
     it("handles abs function", () => {

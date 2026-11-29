@@ -471,7 +471,18 @@ export class Evaluator {
           const rootNode = this.power(a.base, new Fraction(1n, rootDenom));
           return [new Power(rootNode, new Integer(outerExp))];
         }
-        return isZero(totalExp) ? [] : [this.packBase(a.base, totalExp, a.abs)];
+        const packed = this.packBase(a.base, totalExp, a.abs);
+        if (
+          !isDivide &&
+          packed.type === "MULTIPLY" &&
+          ((isEqual(packed.left, leftFactor) &&
+            isEqual(packed.right, rightFactor)) ||
+            (isEqual(packed.left, rightFactor) &&
+              isEqual(packed.right, leftFactor)))
+        ) {
+          return null;
+        }
+        return [packed];
       }
 
       const [uExp, absExp] = a.abs ? [bExp, a.exp] : [a.exp, bExp];
@@ -497,9 +508,7 @@ export class Evaluator {
       (!this.domain.isInteger(a.exp) || isOne(a.exp)) &&
       isEqual(a.exp, b.exp) &&
       !(isDivide && isZero(b.base)) &&
-      (isOne(a.exp) ||
-        (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)) ||
-        (!this.domain.complex && isNumerical(a.exp) && !isEvenRoot(a.exp)))
+      (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
     ) {
       const combinedBase = isDivide
         ? evaluateNumericDivide(a.base, b.base)

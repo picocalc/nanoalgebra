@@ -20,6 +20,38 @@ function iNthRoot(value: bigint, n: bigint): bigint | null {
 
 const MAX_TRIAL_FACTOR = 10_000n;
 
+export function extractPerfectPower(value: bigint): {
+  base: bigint;
+  exp: bigint;
+} {
+  if (value < 4n) return { base: value, exp: 1n };
+
+  let base = value;
+  let exp = 1n;
+
+  const tryExp = (p: bigint): void => {
+    while (BigInt.bitLength(base) > p) {
+      const root = iNthRoot(base, p);
+      if (root === null) break;
+      base = root;
+      exp *= p;
+    }
+  };
+
+  tryExp(2n);
+  tryExp(3n);
+  for (
+    let p = 5n;
+    p <= MAX_TRIAL_FACTOR && BigInt.bitLength(base) > p;
+    p += 6n
+  ) {
+    tryExp(p);
+    tryExp(p + 2n);
+  }
+
+  return { base, exp };
+}
+
 export function extractNthRoot(
   value: bigint,
   n: bigint,
