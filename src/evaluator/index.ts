@@ -345,14 +345,12 @@ export class Evaluator {
     right: DefinedNode,
     op: "ADD" | "SUBTRACT",
   ): TreeNode {
-    const rawTerms = [
-      ...extractTerms(left, false),
-      ...extractTerms(right, op === "SUBTRACT"),
-    ];
-
     const terms: Term[] = [];
 
-    for (const term of rawTerms) {
+    for (const term of [
+      ...extractTerms(left),
+      ...extractTerms(right, op === "SUBTRACT"),
+    ]) {
       const existing = terms.find((t) => isEqual(t.body, term.body));
       if (!existing) {
         terms.push(term);
