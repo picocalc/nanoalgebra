@@ -1,6 +1,12 @@
 import { powBitLength } from "bigint.bitlength";
 
-import type { NumericalNode, SymbolNode, TreeNode } from "./nodes";
+import type {
+  Add,
+  NumericalNode,
+  Subtract,
+  SymbolNode,
+  TreeNode,
+} from "./nodes";
 
 export function isNegativeNumber(node: TreeNode): boolean {
   if (node.type === "INTEGER") return node.value < 0n;
@@ -37,6 +43,10 @@ export function isNumerical(node: TreeNode): node is NumericalNode {
 
 export function isI(node: TreeNode): node is SymbolNode & { name: "i" } {
   return node.type === "SYMBOL" && node.name === "i";
+}
+
+export function isAddOrSubtract(node: TreeNode): node is Add | Subtract {
+  return node.type === "ADD" || node.type === "SUBTRACT";
 }
 
 export function tryGetIntegerValue(node: TreeNode): bigint | null {

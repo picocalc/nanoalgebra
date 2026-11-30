@@ -1,5 +1,10 @@
 import type { BinaryNode, Decimal, DefinedNodeType, TreeNode } from "./nodes";
-import { isAbovePowThreshold, isNegativeNumber, isNumerical } from "./shared";
+import {
+  isAbovePowThreshold,
+  isAddOrSubtract,
+  isNegativeNumber,
+  isNumerical,
+} from "./shared";
 
 const PRECEDENCE = {
   INTEGER: 4,
@@ -80,8 +85,7 @@ function printNode(node: TreeNode): string {
         !startsWithNegSign(right)
       ) {
         const needsParens =
-          right.type === "ADD" ||
-          right.type === "SUBTRACT" ||
+          isAddOrSubtract(right) ||
           right.type === "DIVIDE" ||
           right.type === "MOD" ||
           (right.type === "MULTIPLY" &&

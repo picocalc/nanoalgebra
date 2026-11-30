@@ -16,6 +16,7 @@ import {
 } from "#lib/nodes";
 import {
   isAbovePowThreshold,
+  isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
   isI,
@@ -247,10 +248,7 @@ export class Evaluator {
         );
       }
     }
-    if (
-      this.domain.complex &&
-      (node.type === "ADD" || node.type === "SUBTRACT")
-    ) {
+    if (this.domain.complex && isAddOrSubtract(node)) {
       const real: Term[] = [];
       const imag: Term[] = [];
 
@@ -295,7 +293,7 @@ export class Evaluator {
         ),
       );
     }
-    if (node.type === "ADD" || node.type === "SUBTRACT") {
+    if (isAddOrSubtract(node)) {
       const terms = extractTerms(node);
       const nonIntTerms: Term[] = [];
       const intTerms: Term[] = [];
@@ -530,25 +528,21 @@ export class Evaluator {
     );
     if (changed) return this.multiplyAll(factors);
 
-    if (t1.factors.length !== 0 && t2.factors.length !== 0) return null;
+    if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
     if (!coeff) return null;
 
-    const body = isOne(t1.body) ? t2.body : t1.body;
-    if (
-      isNegativeOne(coeff) &&
-      (body.type === "ADD" || body.type === "SUBTRACT")
-    ) {
-      return this.buildSum(extractTerms(body, true));
+    const allFactors = [...t1.factors, ...t2.factors];
+    if (allFactors.length === 1) {
+      const body = allFactors[0]!;
+      if (isNegativeOne(coeff) && isAddOrSubtract(body)) {
+        return this.buildSum(extractTerms(body, true));
+      }
+      return new Multiply(coeff, body);
     }
 
-    const bodyFactors = t1.factors.length === 0 ? t2.factors : t1.factors;
-    if (bodyFactors.length > 1) {
-      return this.multiplyAll([coeff, ...bodyFactors]);
-    }
-
-    return new Multiply(coeff, body);
+    return this.multiplyAll([coeff, ...allFactors]);
   }
 
   private tryDivideSymbolic(

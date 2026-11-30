@@ -1,5 +1,6 @@
 import type { TreeNode } from "#lib/nodes";
 import {
+  isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
   isNegativeNumber,
@@ -121,11 +122,7 @@ export class Domain {
     ) {
       return true;
     }
-    if (
-      node.type === "ADD" ||
-      node.type === "SUBTRACT" ||
-      node.type === "MULTIPLY"
-    ) {
+    if (isAddOrSubtract(node) || node.type === "MULTIPLY") {
       return this.isInteger(node.left) && this.isInteger(node.right);
     }
     if (node.type === "POWER") {

@@ -736,6 +736,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("e * pi"))).toBe("e * pi");
       expect(printNode(simplify("2pi * e"))).toBe("2pi * e");
       expect(printNode(simplify("2e * pi"))).toBe("2e * pi");
+      expect(printNode(simplify("pi * (-e)"))).toBe("-pi * e");
+      expect(printNode(simplify("e * (-pi)"))).toBe("-e * pi");
 
       expect(printNode(simplify("pi * pi"))).toBe("pi^2");
       expect(printNode(simplify("2 * pi * pi"))).toBe("2pi^2");
@@ -1160,7 +1162,7 @@ describe("evaluate", () => {
     it("handles division by i", () => {
       expect(printNode(simplify("pi / -i", options))).toBe("pi * i");
       expect(printNode(simplify("-pi / i", options))).toBe("pi * i");
-      expect(printNode(simplify("pi / i", options))).toBe("pi * (-i)");
+      expect(printNode(simplify("pi / i", options))).toBe("-pi * i");
       expect(printNode(simplify("-pi / -i", options))).toBe("-pi * i");
       expect(printNode(simplify("pi / 2i", options))).toBe("-pi/2 * i");
     });

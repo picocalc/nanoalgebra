@@ -1,5 +1,6 @@
 import { negate } from "./convert";
 import type { TreeNode } from "./nodes";
+import { isAddOrSubtract } from "./shared";
 
 function flattenAdditive(
   node: TreeNode,
@@ -64,10 +65,7 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
   if (left.type === "MULTIPLY" && right.type === "MULTIPLY") {
     return areOperandListsEqual(flattenMultiply(left), flattenMultiply(right));
   }
-  if (
-    (left.type === "ADD" || left.type === "SUBTRACT") &&
-    (right.type === "ADD" || right.type === "SUBTRACT")
-  ) {
+  if (isAddOrSubtract(left) && isAddOrSubtract(right)) {
     return areOperandListsEqual(flattenAdditive(left), flattenAdditive(right));
   }
   if (left.type === "FUNCTION" && right.type === "FUNCTION") {
