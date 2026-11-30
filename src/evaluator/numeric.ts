@@ -409,9 +409,10 @@ export function evaluateNumericPower(
     );
     if (!outer) return null;
 
+    const radPow = extractPerfectPower(radRoot.inside);
     innerPower = new Power(
-      new Integer(radRoot.inside),
-      normalizeFraction(1n, expDen),
+      new Integer(radPow.base),
+      normalizeFraction(radPow.exp, expDen),
     );
   } else {
     innerPower = new Power(innerBase, normalizeFraction(remExp, expDen));

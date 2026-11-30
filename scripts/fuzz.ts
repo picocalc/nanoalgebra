@@ -18,6 +18,7 @@ const NUMS = [
   "-2",
   "-5",
   "1e2",
+  "1e200000",
 ];
 const FUNCS = Array.from(functions);
 
