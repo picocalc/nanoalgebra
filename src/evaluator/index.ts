@@ -215,7 +215,8 @@ export class Evaluator {
         if (exp && exp.denominator !== 1n) {
           const mag = this.power(negate(left), right);
           if (exp.denominator === 2n) {
-            const c = (exp.numerator & 3n) === 3n ? negate(mag) : mag;
+            const c =
+              (exp.numerator & 3n) === 3n ? this.simplify(negate(mag)) : mag;
             return this.multiply(c, new SymbolNode("i"));
           }
           if (isNegativeOne(left)) return simplified;

@@ -1173,6 +1173,13 @@ describe("evaluate", () => {
       expect(printNode(simplify("(-4)^(3/2)", options))).toBe("-8i");
 
       expect(printNode(simplify("(-8)^(1/3)", options))).not.toBe("-2");
+
+      expect(printNode(simplify("(-1/2)^(-5/2)", options))).toBe(
+        "-4 * 2^(1/2) * i",
+      );
+      expect(printNode(simplify("(-0.5)^-2.5", options))).toBe(
+        "-4 * 2^(1/2) * i",
+      );
     });
 
     it("handles sqrt function in complex domain", () => {
