@@ -14,11 +14,11 @@ const NUMS = [
   "5",
   "7",
   "10",
-  "-0.5",
-  "-1",
-  "-2",
-  "-2.5",
-  "-5",
+  "(-0.5)",
+  "(-1)",
+  "(-2)",
+  "(-2.5)",
+  "(-5)",
   "1e2",
   "1e200000",
 ];
@@ -30,16 +30,11 @@ function getRandomItem<T>(arr: T[]): T {
 
 function generateRandomExpr(depth: number): string {
   if (depth <= 0 || Math.random() < 0.35) {
-    if (Math.random() < 0.5) {
-      return getRandomItem(VARS);
-    }
-    const num = getRandomItem(NUMS);
-    return `(${num})`;
+    if (Math.random() < 0.5) return getRandomItem(VARS);
+    return getRandomItem(NUMS);
   }
 
-  if (Math.random() < 0.15) {
-    return `(-${generateRandomExpr(depth - 1)})`;
-  }
+  if (Math.random() < 0.15) return `(-${generateRandomExpr(depth - 1)})`;
 
   if (Math.random() < 0.2) {
     const func = getRandomItem(FUNCS);
