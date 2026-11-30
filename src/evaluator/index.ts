@@ -542,6 +542,12 @@ export class Evaluator {
     ) {
       return this.buildSum(extractTerms(body, true));
     }
+
+    const bodyFactors = t1.factors.length === 0 ? t2.factors : t1.factors;
+    if (bodyFactors.length > 1) {
+      return this.multiplyAll([coeff, ...bodyFactors]);
+    }
+
     return new Multiply(coeff, body);
   }
 

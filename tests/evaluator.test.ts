@@ -710,6 +710,8 @@ describe("evaluate", () => {
       );
 
       expect(printNode(simplify("-(-pi - 1)"))).toBe("pi + 1");
+
+      expect(printNode(simplify("1 + 2pi * e"))).toBe("1 + 2pi * e");
     });
 
     it("handles combination of exponentiation, addition and subtraction of constants", () => {
@@ -953,6 +955,10 @@ describe("evaluate", () => {
     it("handles division with multiplications", () => {
       expect(printNode(simplify("2^x / 3^x"))).toBe("(2/3)^x");
     });
+
+    it("handles addition with multiplications", () => {
+      expect(printNode(simplify("1 + a * b * c"))).toBe("1 + a * b * c");
+    });
   });
 
   describe("functions", () => {
@@ -1155,8 +1161,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("pi / -i", options))).toBe("pi * i");
       expect(printNode(simplify("-pi / i", options))).toBe("pi * i");
       expect(printNode(simplify("pi / i", options))).toBe("pi * (-i)");
-      expect(printNode(simplify("-pi / -i", options))).toBe("-(pi * i)");
-      expect(printNode(simplify("pi / 2i", options))).toBe("-1/2 * (pi * i)");
+      expect(printNode(simplify("-pi / -i", options))).toBe("-pi * i");
+      expect(printNode(simplify("pi / 2i", options))).toBe("-pi/2 * i");
     });
 
     it("handles exponentiation in complex domain", () => {
