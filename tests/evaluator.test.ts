@@ -249,10 +249,7 @@ describe("evaluate", () => {
         "3e1000000 + x + 1",
       );
       expect(printNode(simplify("1/3 + 1e1000000"))).toBe("1/3 + 1e1000000");
-      expect(printNode(simplify("1e1000000 / 3"))).toBe("1/3 * 1e1000000");
-      expect(printNode(simplify("1/3 * 1e1000000"))).toBe("1/3 * 1e1000000");
-      expect(printNode(simplify("1e1000000 / 3 - 1/3 * 1e1000000"))).toBe("0");
-      expect(printNode(simplify("(1e1000000)^(1/3)"))).toBe("1e1000000^(1/3)");
+      expect(printNode(simplify("1e1000000^(1/3)"))).toBe("1e1000000^(1/3)");
     });
 
     it("handles operations with large decimals", () => {
@@ -264,9 +261,15 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("1e1000000 + 5 - (1e1000000 + 2)"))).toBe("3");
 
-      expect(printNode(simplify("1/3 * 1e200000"))).toBe("1/3 * 1e200000");
-      expect(printNode(simplify("1/3 * 1e200000 + 1"))).toBe(
-        "1/3 * 1e200000 + 1",
+      expect(printNode(simplify("1.5e1000000 + (1e1000000 + 1)"))).toBe(
+        "1 + 2.5e1000000",
+      );
+
+      expect(printNode(simplify("1e1000000 / 3"))).toBe("1/3 * 1e1000000");
+      expect(printNode(simplify("1/3 * 1e1000000"))).toBe("1/3 * 1e1000000");
+      expect(printNode(simplify("1e1000000 / 3 - 1/3 * 1e1000000"))).toBe("0");
+      expect(printNode(simplify("1/3 * 1e1000000 + 1"))).toBe(
+        "1/3 * 1e1000000 + 1",
       );
 
       expect(printNode(simplify("1 / 1e1000000"))).toBe("1e-1000000");

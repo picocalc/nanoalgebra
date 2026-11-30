@@ -347,30 +347,51 @@ export class Evaluator {
     op: "ADD" | "SUBTRACT",
   ): TreeNode {
     const terms: Term[] = [];
-
-    for (const term of [
+    const queue = [
       ...extractTerms(left),
       ...extractTerms(right, op === "SUBTRACT"),
-    ]) {
+    ];
+
+    for (const term of queue) {
+      if (isZero(term.coeff)) continue;
       let mergedWithExisting = false;
 
       for (let i = 0; i < terms.length; i++) {
         const existing = terms[i]!;
-        if (!isEqual(existing.body, term.body)) continue;
 
-        const merged = evaluateNumericBinary(existing.coeff, term.coeff, "ADD");
-        if (!merged) continue;
+        if (isEqual(existing.body, term.body)) {
+          const merged = evaluateNumericBinary(
+            existing.coeff,
+            term.coeff,
+            "ADD",
+          );
+          if (!merged) continue;
 
-        if (isZero(merged)) {
-          terms.splice(i, 1);
-        } else {
-          existing.coeff = merged;
+          if (isZero(merged)) {
+            terms.splice(i, 1);
+          } else {
+            existing.coeff = merged;
+          }
+          mergedWithExisting = true;
+          break;
         }
-        mergedWithExisting = true;
-        break;
+
+        if (existing.body.type === "DECIMAL" && term.body.type === "DECIMAL") {
+          const a = evaluateNumericMultiply(existing.coeff, existing.body);
+          const b = evaluateNumericMultiply(term.coeff, term.body);
+          const merged = a && b ? evaluateNumericBinary(a, b, "ADD") : null;
+          if (!merged) continue;
+
+          terms.splice(i, 1);
+          if (!isZero(merged)) {
+            queue.push(extractFactors(merged));
+          }
+          mergedWithExisting = true;
+          break;
+        }
       }
 
-      if (!mergedWithExisting && !isZero(term.coeff)) {
+      if (!mergedWithExisting) {
         terms.push(term);
       }
     }
