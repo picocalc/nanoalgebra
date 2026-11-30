@@ -18,7 +18,7 @@ export function iNthRoot(value: bigint, n: bigint): bigint | null {
   return x ** n === value ? x : null;
 }
 
-const MAX_TRIAL_FACTOR = 10_000n;
+const MAX_TRIAL_FACTOR = 100n;
 
 export function extractPerfectPower(value: bigint): {
   base: bigint;
