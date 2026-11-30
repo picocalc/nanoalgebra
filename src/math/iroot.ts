@@ -1,4 +1,4 @@
-function iNthRoot(value: bigint, n: bigint): bigint | null {
+export function iNthRoot(value: bigint, n: bigint): bigint | null {
   if (value < 0n || n <= 0n) return null;
   if (value === 0n || value === 1n || n === 1n) return value;
 
