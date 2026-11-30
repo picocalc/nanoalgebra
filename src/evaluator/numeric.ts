@@ -23,6 +23,14 @@ export function evaluateNumericFloorCeil(
   node: NumericalNode,
   op: "floor" | "ceil",
 ): Integer | FunctionCall {
+  if (node.type === "DECIMAL" && node.exponent < 0n) {
+    if (node.whole === 0n) return ZERO;
+    if (BigInt.bitLength(node.whole) <= -node.exponent) {
+      if (op === "floor") return node.whole > 0n ? ZERO : new Integer(-1n);
+      return node.whole > 0n ? ONE : ZERO;
+    }
+  }
+
   const frac = tryToFraction(node);
   if (!frac) return new FunctionCall(op, [node]);
 
@@ -86,15 +94,44 @@ export function evaluateNumericMultiply(
   );
 }
 
+function divideLargeDecimals(d1: Decimal, d2: Decimal): NumericalNode | null {
+  const reduced = normalizeFraction(d1.whole, d2.whole);
+  const exp = d1.exponent - d2.exponent;
+
+  if (reduced.type === "INTEGER") {
+    return normalizeDecimal(reduced.value, exp);
+  }
+
+  let den = reduced.denominator;
+  let twos = 0n;
+  let fives = 0n;
+
+  while (den % 2n === 0n) {
+    den /= 2n;
+    twos++;
+  }
+  while (den % 5n === 0n) {
+    den /= 5n;
+    fives++;
+  }
+
+  if (den !== 1n) return null;
+
+  const shift = twos > fives ? twos : fives;
+  const scale = twos > fives ? 5n ** (twos - fives) : 2n ** (fives - twos);
+
+  return normalizeDecimal(reduced.numerator * scale, exp - shift);
+}
+
 export function evaluateNumericDivide(
   left: NumericalNode,
   right: NumericalNode,
-): NumericalNode | Multiply | Power | null {
+): NumericalNode | null {
   if (left.type !== "FRACTION" && right.type !== "FRACTION") {
     const d1 = toDecimal(left);
     const d2 = toDecimal(right);
     const aligned = alignDecimals(d1, d2);
-    if (!aligned) return null;
+    if (!aligned) return divideLargeDecimals(d1, d2);
     return normalizeFraction(aligned.c1, aligned.c2);
   }
 
@@ -156,9 +193,17 @@ export function evaluatePowerMod(
   const m = mod < 0n ? -mod : mod;
   if (m === 1n) return ZERO;
 
+  let b: bigint;
   const base = tryGetIntegerValue(power.left);
-  if (base === null) return null;
-  const b = floorMod(base, m);
+  if (base !== null) {
+    b = floorMod(base, m);
+  } else if (power.left.type === "DECIMAL" && power.left.exponent >= 0n) {
+    const pow10 = modPow(10n, power.left.exponent, m);
+    b = floorMod((power.left.whole % m) * pow10, m);
+  } else {
+    return null;
+  }
+
   const rem = modPow(b, exp, m);
   return new Integer(floorMod(rem, mod));
 }
@@ -176,10 +221,7 @@ function evaluateIntegerPower(
     if (whole === 1n || whole === -1n) {
       const sign = whole === -1n && (exp & 1n) !== 0n ? -1n : 1n;
       const totalExp = exponent * exp;
-      if (isAbovePowThreshold(10n, totalExp)) {
-        return new Power(base, new Integer(exp));
-      }
-      if (totalExp > 0n) {
+      if (totalExp > 0n && !isAbovePowThreshold(10n, totalExp)) {
         return new Integer(sign * 10n ** totalExp);
       }
       return normalizeDecimal(sign, totalExp);
@@ -239,7 +281,22 @@ function evaluateDecimalPower(base: Decimal, exp: Fraction) {
 
     const mag = iNthRoot(shiftedWhole, q);
     if (mag === null) return;
-    return normalizeDecimal(isNeg ? -mag : mag, alignedExp);
+    const root = isNeg ? -mag : mag;
+    if (p < 0n) {
+      if (isAbovePowThreshold(10n, alignedExp)) {
+        return divideLargeDecimals(
+          new Decimal(1n, 0n),
+          new Decimal(root, -alignedExp),
+        );
+      }
+      return alignedExp >= 0n
+        ? normalizeFraction(10n ** alignedExp, root)
+        : normalizeFraction(1n, root * 10n ** -alignedExp);
+    }
+    if (alignedExp > 0n && !isAbovePowThreshold(10n, alignedExp)) {
+      return new Integer(root * 10n ** alignedExp);
+    }
+    return normalizeDecimal(root, alignedExp);
   }
 }
 

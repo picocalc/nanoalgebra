@@ -68,15 +68,10 @@ export class Evaluator {
 
       case "DECIMAL": {
         if (node.whole === 0n) return ZERO;
-        if (isAbovePowThreshold(10n, node.exponent)) {
-          return this.multiply(
-            new Integer(node.whole),
-            new Power(new Integer(10n), new Integer(node.exponent)),
-          );
-        }
         if (node.exponent <= 0n) {
           return normalizeDecimal(node.whole, node.exponent);
         }
+        if (isAbovePowThreshold(10n, node.exponent)) return node;
         return new Integer(node.whole * 10n ** node.exponent);
       }
 

@@ -1,8 +1,8 @@
 import { ONE } from "#lib/constants";
-import { negate } from "#lib/convert";
+import { negate, normalizeDecimal } from "#lib/convert";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
-import { Add, Divide, Modulo, Multiply, Subtract } from "#lib/nodes";
-import { isNumerical, isOne } from "#lib/shared";
+import { Add, Divide, Integer, Modulo, Multiply, Subtract } from "#lib/nodes";
+import { isAbovePowThreshold, isNumerical, isOne } from "#lib/shared";
 
 export function rebuildBinary(
   type: "ADD" | "SUBTRACT" | "DIVIDE" | "MOD",
@@ -34,6 +34,11 @@ export function extractFactors(node: TreeNode): {
   factors: TreeNode[];
   body: TreeNode;
 } {
+  if (node.type === "DECIMAL" && isAbovePowThreshold(10n, node.exponent)) {
+    const coeff = new Integer(node.whole);
+    const scale = normalizeDecimal(1n, node.exponent);
+    return { coeff, factors: [scale], body: scale };
+  }
   if (isNumerical(node)) {
     return { coeff: node, factors: [], body: ONE };
   }
