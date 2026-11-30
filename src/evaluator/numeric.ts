@@ -255,6 +255,51 @@ function evaluateIntegerPower(
     : normalizeFraction(num ** e, den ** e);
 }
 
+function evaluateDecimalPower(base: Decimal, exp: Fraction) {
+  const { numerator: p, denominator: q } = exp;
+  const absP = p < 0n ? -p : p;
+  const isNeg = base.whole < 0n && (absP & 1n) === 1n;
+
+  if ((!isNeg || (q & 1n) === 1n) && !isAbovePowThreshold(base.whole, absP)) {
+    const absWhole = base.whole < 0n ? -base.whole : base.whole;
+    const powWhole = absWhole ** absP;
+    const scaledExp = base.exponent * p;
+    const rem = ((scaledExp % q) + q) % q;
+    const alignedExp = (scaledExp - rem) / q;
+
+    let shiftedWhole: bigint | null = null;
+    if (rem === 0n) {
+      shiftedWhole = powWhole;
+    } else if (p > 0n && !isAbovePowThreshold(10n, rem)) {
+      shiftedWhole = powWhole * 10n ** rem;
+    } else if (p < 0n && !isAbovePowThreshold(10n, rem)) {
+      const scale = 10n ** rem;
+      if (powWhole % scale === 0n) shiftedWhole = powWhole / scale;
+    }
+
+    if (shiftedWhole === null) return;
+
+    const mag = iNthRoot(shiftedWhole, q);
+    if (mag === null) return;
+    const root = isNeg ? -mag : mag;
+    if (p < 0n) {
+      if (isAbovePowThreshold(10n, alignedExp)) {
+        return divideLargeDecimals(
+          new Decimal(1n, 0n),
+          new Decimal(root, -alignedExp),
+        );
+      }
+      return alignedExp >= 0n
+        ? normalizeFraction(10n ** alignedExp, root)
+        : normalizeFraction(1n, root * 10n ** -alignedExp);
+    }
+    if (alignedExp > 0n && !isAbovePowThreshold(10n, alignedExp)) {
+      return new Integer(root * 10n ** alignedExp);
+    }
+    return normalizeDecimal(root, alignedExp);
+  }
+}
+
 export function evaluateNumericPower(
   left: NumericalNode,
   right: NumericalNode,
@@ -266,49 +311,8 @@ export function evaluateNumericPower(
   }
 
   if (left.type === "DECIMAL") {
-    const { numerator: p, denominator: q } = exp;
-    const absP = p < 0n ? -p : p;
-    const isNeg = left.whole < 0n && (absP & 1n) === 1n;
-
-    if ((!isNeg || (q & 1n) === 1n) && !isAbovePowThreshold(left.whole, absP)) {
-      const absWhole = left.whole < 0n ? -left.whole : left.whole;
-      const powWhole = absWhole ** absP;
-      const scaledExp = left.exponent * p;
-      const rem = ((scaledExp % q) + q) % q;
-      const alignedExp = (scaledExp - rem) / q;
-
-      let shiftedWhole: bigint | null = null;
-      if (rem === 0n) {
-        shiftedWhole = powWhole;
-      } else if (p > 0n && !isAbovePowThreshold(10n, rem)) {
-        shiftedWhole = powWhole * 10n ** rem;
-      } else if (p < 0n && !isAbovePowThreshold(10n, rem)) {
-        const scale = 10n ** rem;
-        if (powWhole % scale === 0n) shiftedWhole = powWhole / scale;
-      }
-
-      if (shiftedWhole !== null) {
-        const mag = iNthRoot(shiftedWhole, q);
-        if (mag !== null) {
-          const root = isNeg ? -mag : mag;
-          if (p < 0n) {
-            if (isAbovePowThreshold(10n, alignedExp)) {
-              return divideLargeDecimals(
-                new Decimal(1n, 0n),
-                new Decimal(root, -alignedExp),
-              );
-            }
-            return alignedExp >= 0n
-              ? normalizeFraction(10n ** alignedExp, root)
-              : normalizeFraction(1n, root * 10n ** -alignedExp);
-          }
-          if (alignedExp > 0n && !isAbovePowThreshold(10n, alignedExp)) {
-            return new Integer(root * 10n ** alignedExp);
-          }
-          return normalizeDecimal(root, alignedExp);
-        }
-      }
-    }
+    const res = evaluateDecimalPower(left, exp);
+    if (res !== undefined) return res;
   }
 
   const base = tryToFraction(left);

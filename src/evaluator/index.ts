@@ -169,7 +169,7 @@ export class Evaluator {
   }
 
   private multiply(left: TreeNode, right: TreeNode): TreeNode {
-    const simplified = rebuildBinary("MULTIPLY", left, right);
+    const simplified = new Multiply(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
       return new Undefined(simplified);
@@ -186,7 +186,7 @@ export class Evaluator {
   }
 
   private power(left: TreeNode, right: TreeNode): TreeNode {
-    const simplified = rebuildBinary("POWER", left, right);
+    const simplified = new Power(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
       return new Undefined(simplified);
