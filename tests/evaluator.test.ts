@@ -289,8 +289,10 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("10^100000 - 1e100000"))).toBe("0");
 
-      expect(printNode(simplify("(1e1000000)^2"))).toBe("1e2000000");
-      expect(printNode(simplify("(1e1000000)^(-2)"))).toBe("1e-2000000");
+      expect(printNode(simplify("2 ^ (1e1000000 * 1e-999999)"))).toBe("1024");
+
+      expect(printNode(simplify("1e1000000^2"))).toBe("1e2000000");
+      expect(printNode(simplify("1e1000000^(-2)"))).toBe("1e-2000000");
 
       expect(printNode(simplify("sqrt(1e1000000)"))).toBe("1e500000");
 

@@ -60,9 +60,8 @@ export function isEvenInteger(node: TreeNode): boolean {
 }
 
 export function isEvenRoot(exp: TreeNode): boolean {
-  if (!isNumerical(exp)) return false;
-  if (exp.type === "INTEGER") return false;
   if (exp.type === "FRACTION") return exp.denominator % 2n === 0n;
+  if (exp.type !== "DECIMAL") return false;
   if (exp.exponent >= 0n || exp.whole === 0n) return false;
 
   const e = -exp.exponent;

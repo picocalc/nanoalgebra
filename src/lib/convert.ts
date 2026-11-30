@@ -26,7 +26,11 @@ export function negate(node: TreeNode) {
 export function tryToFraction(node: NumericalNode): Fraction | null {
   if (node.type === "FRACTION") return node;
   if (node.type === "INTEGER") return new Fraction(node.value, 1n);
-  if (node.whole && isAbovePowThreshold(10n, node.exponent)) return null;
+  if (node.whole === 0n) return new Fraction(0n, 1n);
+  if (isAbovePowThreshold(10n, node.exponent)) return null;
+  if (node.exponent >= 0n) {
+    return new Fraction(node.whole * 10n ** node.exponent, 1n);
+  }
   return new Fraction(node.whole, 10n ** -node.exponent);
 }
 
