@@ -673,7 +673,12 @@ export class Evaluator {
       }
 
       if (splittable.length > 0) {
-        let simplifiedAny = expInt !== null;
+        const positiveCount = splittable.filter((f) =>
+          this.domain.isPositive(f),
+        ).length;
+        let simplifiedAny =
+          expInt !== null ||
+          (splittable.length > 1 && positiveCount >= splittable.length - 1);
         const powered = splittable.map((f) => {
           const raw = new Power(f, right);
           const res = this.power(f, right);
