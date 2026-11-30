@@ -296,7 +296,7 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("sqrt(5e1000000)"))).toBe("1e500000 * 5^(1/2)");
       expect(
-        printNode(simplify("sqrt(5e1000000) - sqrt(1e100000) * sqrt(5)")),
+        printNode(simplify("sqrt(5e1000000) - sqrt(1e1000000) * sqrt(5)")),
       ).toBe("0");
 
       expect(printNode(simplify("4e2000000^(-1/2)"))).toBe("5e-1000001");

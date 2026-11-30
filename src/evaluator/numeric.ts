@@ -8,8 +8,7 @@ import {
   tryToFraction,
 } from "#lib/convert";
 import type { Fraction, NumericalNode } from "#lib/nodes";
-import { Decimal, Multiply } from "#lib/nodes";
-import { FunctionCall, Integer, Power } from "#lib/nodes";
+import { Decimal, Multiply, FunctionCall, Integer, Power } from "#lib/nodes";
 import { isAbovePowThreshold, isOne, tryGetIntegerValue } from "#lib/shared";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
@@ -82,6 +81,14 @@ export function evaluateNumericMultiply(
   left: NumericalNode,
   right: NumericalNode,
 ): NumericalNode | null {
+  if (left.type === "FRACTION" && right.type === "DECIMAL") {
+    const fracAsDec = divideLargeDecimals(
+      new Decimal(left.numerator, 0n),
+      new Decimal(left.denominator, 0n),
+    );
+    if (fracAsDec) return evaluateNumericMultiply(fracAsDec, right);
+  }
+
   return evaluateNumericPair(
     left,
     right,
@@ -277,11 +284,9 @@ export function evaluateNumericPower(
     baseNode = new Integer(left.whole * 10n ** rem);
     const scaleExp = quo * exp.numerator;
     scale =
-      scaleExp === 0n
-        ? ONE
-        : scaleExp > 0n && !isAbovePowThreshold(10n, scaleExp)
-          ? new Integer(10n ** scaleExp)
-          : normalizeDecimal(1n, scaleExp);
+      scaleExp > 0n && !isAbovePowThreshold(10n, scaleExp)
+        ? new Integer(10n ** scaleExp)
+        : normalizeDecimal(1n, scaleExp);
   }
 
   const base = tryToFraction(baseNode);
@@ -319,9 +324,11 @@ export function evaluateNumericPower(
         reducedExp.value,
       );
       if (mag.type === "POWER") return null;
-      const scaled = isOne(scale) ? mag : evaluateNumericMultiply(mag, scale);
-      if (!scaled) return null;
-      return isNegResult ? negate(scaled) : scaled;
+      const signed = isNegResult ? negate(mag) : mag;
+      if (isOne(scale)) return signed;
+      return (
+        evaluateNumericMultiply(signed, scale) ?? new Multiply(signed, scale)
+      );
     }
     expNum = reducedExp.numerator;
     expDen = reducedExp.denominator;
@@ -334,9 +341,11 @@ export function evaluateNumericPower(
     const root = normalizeFraction(numRoot.outside, denRoot.outside);
     const mag = expNum === 1n ? root : evaluateIntegerPower(root, expNum);
     if (mag.type === "POWER") return null;
-    const scaled = isOne(scale) ? mag : evaluateNumericMultiply(mag, scale);
-    if (!scaled) return null;
-    return isNegResult ? negate(scaled) : scaled;
+    const signed = isNegResult ? negate(mag) : mag;
+    if (isOne(scale)) return signed;
+    return (
+      evaluateNumericMultiply(signed, scale) ?? new Multiply(signed, scale)
+    );
   }
 
   const remExp = floorMod(expNum, expDen);
