@@ -351,20 +351,30 @@ export class Evaluator {
       ...extractTerms(left),
       ...extractTerms(right, op === "SUBTRACT"),
     ]) {
-      const existing = terms.find((t) => isEqual(t.body, term.body));
-      if (!existing) {
-        terms.push(term);
-        continue;
+      let mergedWithExisting = false;
+
+      for (let i = 0; i < terms.length; i++) {
+        const existing = terms[i]!;
+        if (!isEqual(existing.body, term.body)) continue;
+
+        const merged = evaluateNumericBinary(existing.coeff, term.coeff, "ADD");
+        if (!merged) continue;
+
+        if (isZero(merged)) {
+          terms.splice(i, 1);
+        } else {
+          existing.coeff = merged;
+        }
+        mergedWithExisting = true;
+        break;
       }
-      const merged = evaluateNumericBinary(existing.coeff, term.coeff, "ADD");
-      if (!merged) {
+
+      if (!mergedWithExisting && !isZero(term.coeff)) {
         terms.push(term);
-        continue;
       }
-      existing.coeff = merged;
     }
 
-    return this.buildSum(terms.filter((t) => !isZero(t.coeff)));
+    return this.buildSum(terms);
   }
 
   private multiplyAll(nodes: readonly TreeNode[]): TreeNode {

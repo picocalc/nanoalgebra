@@ -49,14 +49,13 @@ export function extractFactors(node: TreeNode): {
   if (node.type === "MULTIPLY") {
     const left = extractFactors(node.left);
     const right = extractFactors(node.right);
-    // Invariant: extractFactors is only called on simplified nodes, and
-    // tryMultiplySymbolic always merges pairs where both sides have a non-1
-    // coeff. Thus at most one side can have a non-1 coeff here.
     const coeff = isOne(left.coeff) ? right.coeff : left.coeff;
-    const body = isOne(left.body)
-      ? right.body
-      : new Multiply(left.body, right.body);
-    return { coeff, factors: [...left.factors, ...right.factors], body };
+    const extra = isOne(left.coeff) || isOne(right.coeff) ? [] : [right.coeff];
+    const factors = [...left.factors, ...extra, ...right.factors];
+    const body = [left.body, ...extra, right.body]
+      .filter((part) => !isOne(part))
+      .reduce((acc, part) => new Multiply(acc, part));
+    return { coeff, factors, body };
   }
   return { coeff: ONE, factors: [node], body: node };
 }
