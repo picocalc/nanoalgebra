@@ -1,5 +1,18 @@
-import { ONE, ZERO } from "#lib/constants";
+import {
+  isAddOrSubtract,
+  isEvenInteger,
+  isEvenRoot,
+  isI,
+  isNegativeNumber,
+  isNegativeOne,
+  isNumerical,
+  isOne,
+  isZero,
+  tryGetIntegerValue,
+} from "#lib/assertions";
+import { HALF, MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
+import { isEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
 import {
   Add,
@@ -13,20 +26,9 @@ import {
   SymbolNode,
   Undefined,
 } from "#lib/nodes";
-import {
-  isAbovePowThreshold,
-  isEqual,
-  isEvenInteger,
-  isEvenRoot,
-  isNegativeNumber,
-  isNegativeOne,
-  isNumerical,
-  isOne,
-  isZero,
-  tryGetIntegerValue,
-} from "#lib/shared";
 import { lcm } from "#math/lcm";
 
+import { addTerms } from "./add";
 import type { Term } from "./ast";
 import {
   extractFactors,
@@ -63,14 +65,8 @@ export class Evaluator {
       case "UNDEFINED":
         return node;
 
-      case "DECIMAL": {
-        if (node.whole === 0n) return ZERO;
-        if (node.exponent <= 0n) {
-          return normalizeDecimal(node.whole, node.exponent);
-        }
-        if (isAbovePowThreshold(10n, node.exponent)) return node;
-        return new Integer(node.whole * 10n ** node.exponent);
-      }
+      case "DECIMAL":
+        return normalizeDecimal(node.whole, node.exponent);
 
       case "SYMBOL": {
         if (this.domain.of(node) === "complex" && !this.domain.complex) {
@@ -93,9 +89,9 @@ export class Evaluator {
           return new Undefined(simplified);
         }
         if (args.length !== 1) return simplified;
-        if (name === "abs") return this.evaluateAbs(args[0]);
+        if (name === "abs") return this.abs(args[0]);
         if (name === "sqrt") {
-          return this.power(args[0], new Fraction(1n, 2n));
+          return this.power(args[0], HALF);
         }
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
@@ -168,7 +164,7 @@ export class Evaluator {
   }
 
   private multiply(left: TreeNode, right: TreeNode): TreeNode {
-    const simplified = rebuildBinary("MULTIPLY", left, right);
+    const simplified = new Multiply(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
       return new Undefined(simplified);
@@ -185,7 +181,7 @@ export class Evaluator {
   }
 
   private power(left: TreeNode, right: TreeNode): TreeNode {
-    const simplified = rebuildBinary("POWER", left, right);
+    const simplified = new Power(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
       return new Undefined(simplified);
@@ -214,36 +210,65 @@ export class Evaluator {
         if (exp && exp.denominator !== 1n) {
           const mag = this.power(negate(left), right);
           if (exp.denominator === 2n) {
-            const c = (exp.numerator & 3n) === 3n ? negate(mag) : mag;
+            const c =
+              (exp.numerator & 3n) === 3n ? this.simplify(negate(mag)) : mag;
             return this.multiply(c, new SymbolNode("i"));
           }
           if (isNegativeOne(left)) return simplified;
-          return this.multiply(mag, new Power(new Integer(-1n), right));
+          return this.multiply(mag, new Power(MINUS_ONE, right));
         }
       }
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
-    const expInt = tryGetIntegerValue(right);
-    return this.tryExponentiateSymbolic(left, right, expInt) ?? simplified;
+    const exp = tryGetIntegerValue(right);
+    return this.tryExponentiateSymbolic(left, right, exp) ?? simplified;
   }
 
-  private evaluateAbs(node: TreeNode): TreeNode {
+  private abs(node: TreeNode): TreeNode {
     if (isNumerical(node)) return isNegativeNumber(node) ? negate(node) : node;
-    if (node.type === "SYMBOL" && node.name === "i") return ONE;
+    if (isI(node)) return ONE;
     if (this.domain.isPositive(node)) return node;
     if (this.domain.isNegative(node)) return this.simplify(negate(node));
     if (node.type === "MULTIPLY") {
       const { coeff, factors } = extractFactors(node);
-      const nonUnitFactors = factors.filter(
-        (f) => !(f.type === "SYMBOL" && f.name === "i"),
-      );
+      const nonUnitFactors = factors.filter((f) => !isI(f));
       if (!isOne(coeff) || nonUnitFactors.length < factors.length) {
-        if (nonUnitFactors.length === 0) return this.evaluateAbs(coeff);
+        if (nonUnitFactors.length === 0) return this.abs(coeff);
         return this.multiply(
-          this.evaluateAbs(coeff),
-          this.evaluateAbs(this.multiplyAll(nonUnitFactors)),
+          this.abs(coeff),
+          this.abs(this.multiplyAll(nonUnitFactors)),
         );
+      }
+    }
+    if (this.domain.complex && isAddOrSubtract(node)) {
+      const real: Term[] = [];
+      const imag: Term[] = [];
+
+      for (const term of extractTerms(node)) {
+        const { factors } = extractFactors(term.body);
+        const nonIFactors = factors.filter((f) => !isI(f));
+        if (nonIFactors.length < factors.length) {
+          imag.push({ coeff: term.coeff, body: this.multiplyAll(nonIFactors) });
+        } else {
+          real.push(term);
+        }
+      }
+
+      if (imag.length > 0) {
+        const re = this.buildSum(real);
+        const im = this.buildSum(imag);
+        if (this.domain.isReal(re) && this.domain.isReal(im)) {
+          return this.power(
+            this.simplify(
+              new Add(
+                new Power(re, new Integer(2n)),
+                new Power(im, new Integer(2n)),
+              ),
+            ),
+            HALF,
+          );
+        }
       }
     }
     return new FunctionCall("abs", [node]);
@@ -252,7 +277,16 @@ export class Evaluator {
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
     if (this.domain.isInteger(node)) return node;
     if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
-    if (node.type === "ADD" || node.type === "SUBTRACT") {
+    if (node.type === "MULTIPLY" && isNegativeNumber(node.left)) {
+      return this.simplify(
+        negate(
+          new FunctionCall(op === "floor" ? "ceil" : "floor", [
+            this.multiply(negate(node.left), node.right),
+          ]),
+        ),
+      );
+    }
+    if (isAddOrSubtract(node)) {
       const terms = extractTerms(node);
       const nonIntTerms: Term[] = [];
       const intTerms: Term[] = [];
@@ -304,28 +338,12 @@ export class Evaluator {
     right: DefinedNode,
     op: "ADD" | "SUBTRACT",
   ): TreeNode {
-    const rawTerms = [
-      ...extractTerms(left, false),
-      ...extractTerms(right, op === "SUBTRACT"),
-    ];
-
-    const terms: Term[] = [];
-
-    for (const term of rawTerms) {
-      const existing = terms.find((t) => isEqual(t.body, term.body));
-      if (!existing) {
-        terms.push(term);
-        continue;
-      }
-      const merged = evaluateNumericBinary(existing.coeff, term.coeff, "ADD");
-      if (!merged) {
-        terms.push(term);
-        continue;
-      }
-      existing.coeff = merged;
-    }
-
-    return this.buildSum(terms.filter((t) => !isZero(t.coeff)));
+    return this.buildSum(
+      addTerms([
+        ...extractTerms(left),
+        ...extractTerms(right, op === "SUBTRACT"),
+      ]),
+    );
   }
 
   private multiplyAll(nodes: readonly TreeNode[]): TreeNode {
@@ -432,7 +450,18 @@ export class Evaluator {
           const rootNode = this.power(a.base, new Fraction(1n, rootDenom));
           return [new Power(rootNode, new Integer(outerExp))];
         }
-        return isZero(totalExp) ? [] : [this.packBase(a.base, totalExp, a.abs)];
+        const packed = this.packBase(a.base, totalExp, a.abs);
+        if (
+          !isDivide &&
+          packed.type === "MULTIPLY" &&
+          ((isEqual(packed.left, leftFactor) &&
+            isEqual(packed.right, rightFactor)) ||
+            (isEqual(packed.left, rightFactor) &&
+              isEqual(packed.right, leftFactor)))
+        ) {
+          return null;
+        }
+        return [packed];
       }
 
       const [uExp, absExp] = a.abs ? [bExp, a.exp] : [a.exp, bExp];
@@ -458,9 +487,7 @@ export class Evaluator {
       (!this.domain.isInteger(a.exp) || isOne(a.exp)) &&
       isEqual(a.exp, b.exp) &&
       !(isDivide && isZero(b.base)) &&
-      (isOne(a.exp) ||
-        (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)) ||
-        (!this.domain.complex && isNumerical(a.exp) && !isEvenRoot(a.exp)))
+      (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
     ) {
       const combinedBase = isDivide
         ? evaluateNumericDivide(a.base, b.base)
@@ -494,19 +521,21 @@ export class Evaluator {
     );
     if (changed) return this.multiplyAll(factors);
 
-    if (t1.factors.length !== 0 && t2.factors.length !== 0) return null;
+    if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
     if (!coeff) return null;
 
-    const body = isOne(t1.body) ? t2.body : t1.body;
-    if (
-      isNegativeOne(coeff) &&
-      (body.type === "ADD" || body.type === "SUBTRACT")
-    ) {
-      return this.buildSum(extractTerms(body, true));
+    const allFactors = [...t1.factors, ...t2.factors];
+    if (allFactors.length === 1) {
+      const body = allFactors[0]!;
+      if (isNegativeOne(coeff) && isAddOrSubtract(body)) {
+        return this.buildSum(extractTerms(body, true));
+      }
+      return new Multiply(coeff, body);
     }
-    return new Multiply(coeff, body);
+
+    return this.multiplyAll([coeff, ...allFactors]);
   }
 
   private tryDivideSymbolic(
@@ -521,6 +550,18 @@ export class Evaluator {
 
     const num = extractFactors(left);
     const den = extractFactors(right);
+
+    const iFactor = den.factors.find((f) => {
+      const { base, exp } = getBaseAndExp(f);
+      return isI(base) && tryGetIntegerValue(exp) !== null;
+    });
+    if (iFactor) {
+      const { base, exp } = getBaseAndExp(iFactor);
+      const invI = this.power(base, this.simplify(negate(exp)));
+      const restDen = den.factors.filter((f) => f !== iFactor);
+      const newDen = this.multiply(den.coeff, this.multiplyAll(restDen));
+      return this.simplify(new Divide(this.multiply(left, invI), newDen));
+    }
 
     if (num.factors.length === 0) {
       const factor = den.factors.length === 1 ? den.factors[0] : undefined;
@@ -558,16 +599,16 @@ export class Evaluator {
   private tryExponentiateSymbolic(
     left: DefinedNode,
     right: DefinedNode,
-    expInt: bigint | null,
+    exp: bigint | null,
   ): TreeNode | null {
-    if (left.type === "SYMBOL" && left.name === "i" && expInt !== null) {
-      switch (expInt & 3n) {
+    if (exp !== null && isI(left)) {
+      switch (exp & 3n) {
         case 0n:
           return ONE;
         case 1n:
           return left;
         case 2n:
-          return new Integer(-1n);
+          return MINUS_ONE;
         default:
           return negate(left);
       }
@@ -585,14 +626,12 @@ export class Evaluator {
       ) {
         const base = this.domain.isPositive(innerBase)
           ? innerBase
-          : this.simplify(new FunctionCall("abs", [innerBase]));
+          : this.abs(innerBase);
         return this.power(base, newExp);
       }
 
       if (
-        (this.domain.complex &&
-          !this.domain.isPositive(innerBase) &&
-          !expInt) ||
+        (this.domain.complex && !this.domain.isPositive(innerBase) && !exp) ||
         this.domain.losesEvenRoot(innerBase, newExp, innerExp)
       ) {
         return null;
@@ -604,7 +643,7 @@ export class Evaluator {
     if (left.type === "MULTIPLY" && isNumerical(right)) {
       const { coeff, factors } = extractFactors(left);
       const isUnrestricted =
-        expInt !== null || (!this.domain.complex && !isEvenRoot(right));
+        exp !== null || (!this.domain.complex && !isEvenRoot(right));
 
       const allFactors = isOne(coeff) ? factors : [coeff, ...factors];
       const splittable: TreeNode[] = [];
@@ -625,7 +664,12 @@ export class Evaluator {
       }
 
       if (splittable.length > 0) {
-        let simplifiedAny = expInt !== null;
+        const positiveCount = splittable.filter((f) =>
+          this.domain.isPositive(f),
+        ).length;
+        let simplifiedAny =
+          exp !== null ||
+          (splittable.length > 1 && positiveCount >= splittable.length - 1);
         const powered = splittable.map((f) => {
           const raw = new Power(f, right);
           const res = this.power(f, right);

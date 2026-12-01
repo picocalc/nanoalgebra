@@ -1,32 +1,23 @@
+import { isAbovePowThreshold, isNumerical, isOne } from "#lib/assertions";
 import { ONE } from "#lib/constants";
-import { negate } from "#lib/convert";
-import type {
-  BinaryOpType,
-  DefinedNode,
-  NumericalNode,
-  TreeNode,
-} from "#lib/nodes";
-import { Add, Divide, Modulo, Multiply, Power, Subtract } from "#lib/nodes";
-import { isNumerical, isOne } from "#lib/shared";
+import { negate, normalizeDecimal } from "#lib/convert";
+import type { NumericalNode, TreeNode } from "#lib/nodes";
+import { Add, Divide, Integer, Modulo, Multiply, Subtract } from "#lib/nodes";
 
 export function rebuildBinary(
-  type: BinaryOpType,
+  type: "ADD" | "SUBTRACT" | "DIVIDE" | "MOD",
   left: TreeNode,
   right: TreeNode,
-): DefinedNode {
+): Add | Subtract | Divide | Modulo {
   switch (type) {
     case "ADD":
       return new Add(left, right);
     case "SUBTRACT":
       return new Subtract(left, right);
-    case "MULTIPLY":
-      return new Multiply(left, right);
     case "DIVIDE":
       return new Divide(left, right);
     case "MOD":
       return new Modulo(left, right);
-    case "POWER":
-      return new Power(left, right);
   }
 }
 
@@ -43,15 +34,17 @@ export function extractFactors(node: TreeNode): {
   factors: TreeNode[];
   body: TreeNode;
 } {
+  if (node.type === "DECIMAL" && isAbovePowThreshold(10n, node.exponent)) {
+    const coeff = new Integer(node.whole);
+    const scale = normalizeDecimal(1n, node.exponent);
+    return { coeff, factors: [scale], body: scale };
+  }
   if (isNumerical(node)) {
     return { coeff: node, factors: [], body: ONE };
   }
   if (node.type === "MULTIPLY") {
     const left = extractFactors(node.left);
     const right = extractFactors(node.right);
-    // Invariant: extractFactors is only called on simplified nodes, and
-    // tryMultiplySymbolic always merges pairs where both sides have a non-1
-    // coeff. Thus at most one side can have a non-1 coeff here.
     const coeff = isOne(left.coeff) ? right.coeff : left.coeff;
     const body = isOne(left.body)
       ? right.body

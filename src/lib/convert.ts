@@ -1,11 +1,13 @@
-import { ZERO } from "./constants";
-import type { NumericalNode, TreeNode } from "./nodes";
+import { isAbovePowThreshold, isNegativeNumber } from "./assertions";
+import { MINUS_ONE, ZERO } from "./constants";
+import type { DefinedNode, NumericalNode, TreeNode, Undefined } from "./nodes";
 import { Decimal, Fraction, Integer, Multiply } from "./nodes";
-import { isAbovePowThreshold, isNegativeNumber } from "./shared";
 
 export function negate(node: NumericalNode): NumericalNode;
-export function negate(node: TreeNode): TreeNode;
-export function negate(node: TreeNode): TreeNode {
+export function negate(node: DefinedNode): Multiply;
+export function negate(node: Undefined): Undefined;
+export function negate(node: TreeNode): Multiply | Undefined;
+export function negate(node: TreeNode) {
   if (node.type === "UNDEFINED") return node;
   if (node.type === "INTEGER") return new Integer(-node.value);
   if (node.type === "DECIMAL") return new Decimal(-node.whole, node.exponent);
@@ -18,7 +20,7 @@ export function negate(node: TreeNode): TreeNode {
   ) {
     return new Multiply(negate(node.left), node.right);
   }
-  return new Multiply(new Integer(-1), node);
+  return new Multiply(MINUS_ONE, node);
 }
 
 export function tryToFraction(node: NumericalNode): Fraction | null {
@@ -37,11 +39,18 @@ export function normalizeDecimal(
   exp: bigint,
 ): Decimal | Integer {
   if (coeff === 0n) return ZERO;
-  while (coeff % 10n === 0n && exp < 0n) {
+  if (exp > 0n && !isAbovePowThreshold(10n, exp)) {
+    return new Integer(coeff * 10n ** exp);
+  }
+  while (coeff % 10n === 0n) {
     coeff /= 10n;
     exp += 1n;
   }
-  return exp === 0n ? new Integer(coeff) : new Decimal(coeff, exp);
+  if (exp === 0n) return new Integer(coeff);
+  if (exp > 0n && !isAbovePowThreshold(10n, exp)) {
+    return new Integer(coeff * 10n ** exp);
+  }
+  return new Decimal(coeff, exp);
 }
 
 export function normalizeFraction(n: bigint, d: bigint): Integer | Fraction {
