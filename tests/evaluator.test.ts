@@ -307,6 +307,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("4e2000000^(-1/2)"))).toBe("5e-1000001");
       expect(printNode(simplify("4e-2000000^(-1/2)"))).toBe("5e999999");
 
+      expect(printNode(simplify("sqrt(2^1e1000000)"))).toBe("2^5e999999");
+
       expect(printNode(simplify("floor(1e1000000)"))).toBe("1e1000000");
       expect(printNode(simplify("floor(1e-1000000)"))).toBe("0");
       expect(printNode(simplify("ceil(1e-1000000)"))).toBe("1");
