@@ -1,4 +1,4 @@
-import { HALF, ONE, ZERO } from "#lib/constants";
+import { HALF, MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
@@ -15,7 +15,6 @@ import {
   Undefined,
 } from "#lib/nodes";
 import {
-  isAbovePowThreshold,
   isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
@@ -66,14 +65,8 @@ export class Evaluator {
       case "UNDEFINED":
         return node;
 
-      case "DECIMAL": {
-        if (node.whole === 0n) return ZERO;
-        if (node.exponent <= 0n) {
-          return normalizeDecimal(node.whole, node.exponent);
-        }
-        if (isAbovePowThreshold(10n, node.exponent)) return node;
-        return new Integer(node.whole * 10n ** node.exponent);
-      }
+      case "DECIMAL":
+        return normalizeDecimal(node.whole, node.exponent);
 
       case "SYMBOL": {
         if (this.domain.of(node) === "complex" && !this.domain.complex) {
@@ -222,14 +215,14 @@ export class Evaluator {
             return this.multiply(c, new SymbolNode("i"));
           }
           if (isNegativeOne(left)) return simplified;
-          return this.multiply(mag, new Power(new Integer(-1n), right));
+          return this.multiply(mag, new Power(MINUS_ONE, right));
         }
       }
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
-    const expInt = tryGetIntegerValue(right);
-    return this.tryExponentiateSymbolic(left, right, expInt) ?? simplified;
+    const exp = tryGetIntegerValue(right);
+    return this.tryExponentiateSymbolic(left, right, exp) ?? simplified;
   }
 
   private abs(node: TreeNode): TreeNode {
@@ -606,16 +599,16 @@ export class Evaluator {
   private tryExponentiateSymbolic(
     left: DefinedNode,
     right: DefinedNode,
-    expInt: bigint | null,
+    exp: bigint | null,
   ): TreeNode | null {
-    if (isI(left) && expInt !== null) {
-      switch (expInt & 3n) {
+    if (exp !== null && isI(left)) {
+      switch (exp & 3n) {
         case 0n:
           return ONE;
         case 1n:
           return left;
         case 2n:
-          return new Integer(-1n);
+          return MINUS_ONE;
         default:
           return negate(left);
       }
@@ -638,9 +631,7 @@ export class Evaluator {
       }
 
       if (
-        (this.domain.complex &&
-          !this.domain.isPositive(innerBase) &&
-          !expInt) ||
+        (this.domain.complex && !this.domain.isPositive(innerBase) && !exp) ||
         this.domain.losesEvenRoot(innerBase, newExp, innerExp)
       ) {
         return null;
@@ -652,7 +643,7 @@ export class Evaluator {
     if (left.type === "MULTIPLY" && isNumerical(right)) {
       const { coeff, factors } = extractFactors(left);
       const isUnrestricted =
-        expInt !== null || (!this.domain.complex && !isEvenRoot(right));
+        exp !== null || (!this.domain.complex && !isEvenRoot(right));
 
       const allFactors = isOne(coeff) ? factors : [coeff, ...factors];
       const splittable: TreeNode[] = [];
@@ -677,7 +668,7 @@ export class Evaluator {
           this.domain.isPositive(f),
         ).length;
         let simplifiedAny =
-          expInt !== null ||
+          exp !== null ||
           (splittable.length > 1 && positiveCount >= splittable.length - 1);
         const powered = splittable.map((f) => {
           const raw = new Power(f, right);

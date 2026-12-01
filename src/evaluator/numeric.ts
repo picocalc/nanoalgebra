@@ -1,4 +1,4 @@
-import { ONE, ZERO } from "#lib/constants";
+import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import {
   alignDecimals,
   negate,
@@ -21,7 +21,7 @@ export function evaluateNumericFloorCeil(
   if (node.type === "DECIMAL" && node.exponent < 0n) {
     if (node.whole === 0n) return ZERO;
     if (BigInt.bitLength(node.whole) <= -node.exponent) {
-      if (op === "floor") return node.whole > 0n ? ZERO : new Integer(-1n);
+      if (op === "floor") return node.whole > 0n ? ZERO : MINUS_ONE;
       return node.whole > 0n ? ONE : ZERO;
     }
   }
@@ -223,11 +223,7 @@ function evaluateIntegerPower(
     }
     if (whole === 1n || whole === -1n) {
       const sign = whole === -1n && (exp & 1n) !== 0n ? -1n : 1n;
-      const totalExp = exponent * exp;
-      if (totalExp > 0n && !isAbovePowThreshold(10n, totalExp)) {
-        return new Integer(sign * 10n ** totalExp);
-      }
-      return normalizeDecimal(sign, totalExp);
+      return normalizeDecimal(sign, exponent * exp);
     }
   }
 
@@ -281,12 +277,8 @@ export function evaluateNumericPower(
       return null;
     }
 
-    baseNode = new Integer(left.whole * 10n ** rem);
-    const scaleExp = quo * exp.numerator;
-    scale =
-      scaleExp > 0n && !isAbovePowThreshold(10n, scaleExp)
-        ? new Integer(10n ** scaleExp)
-        : normalizeDecimal(1n, scaleExp);
+    baseNode = normalizeDecimal(left.whole, rem);
+    scale = normalizeDecimal(1n, quo * exp.numerator);
   }
 
   const base = tryToFraction(baseNode);
