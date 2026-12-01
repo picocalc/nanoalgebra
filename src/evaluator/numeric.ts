@@ -384,36 +384,30 @@ export function evaluateNumericPower(
     outer = scaled;
   }
 
-  let innerPower: Power;
-  if (denRoot.inside > 1n) {
-    const complementExp = expDen - remExp;
-
-    if (
-      isAbovePowThreshold(numRoot.inside, remExp) ||
-      isAbovePowThreshold(denRoot.inside, complementExp)
-    ) {
-      return null;
-    }
-
-    const radicand = numRoot.inside ** remExp * denRoot.inside ** complementExp;
-    const radRoot = extractNthRoot(radicand, expDen);
-    outer = evaluateNumericMultiply(
-      outer,
-      normalizeFraction(radRoot.outside, denRoot.inside),
-    );
-    if (!outer) return null;
-
-    const radPow = extractPerfectPower(radRoot.inside);
-    innerPower = new Power(
-      new Integer(radPow.base),
-      normalizeFraction(radPow.exp, expDen),
-    );
-  } else {
-    innerPower = new Power(innerBase, normalizeFraction(remExp, expDen));
+  const complementExp = expDen - remExp;
+  if (
+    isAbovePowThreshold(numRoot.inside, remExp) ||
+    isAbovePowThreshold(denRoot.inside, complementExp)
+  ) {
+    return null;
   }
 
-  if (isNegResult) outer = negate(outer);
-  if (isOne(outer)) return innerPower;
+  const radicand = numRoot.inside ** remExp * denRoot.inside ** complementExp;
+  const radRoot = extractNthRoot(radicand, expDen);
 
-  return new Multiply(outer, innerPower);
+  const radScale = normalizeFraction(radRoot.outside, denRoot.inside);
+  if (!isOne(radScale)) {
+    const scaled = evaluateNumericMultiply(outer, radScale);
+    if (!scaled) return null;
+    outer = scaled;
+  }
+
+  const radPow = extractPerfectPower(radRoot.inside);
+  const innerPower = new Power(
+    new Integer(radPow.base),
+    normalizeFraction(radPow.exp, expDen),
+  );
+
+  if (isNegResult) outer = negate(outer);
+  return isOne(outer) ? innerPower : new Multiply(outer, innerPower);
 }
