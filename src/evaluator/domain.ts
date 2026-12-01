@@ -1,4 +1,3 @@
-import type { TreeNode } from "#lib/nodes";
 import {
   isAddOrSubtract,
   isEvenInteger,
@@ -7,7 +6,8 @@ import {
   isNumerical,
   isZero,
   tryGetIntegerValue,
-} from "#lib/shared";
+} from "#lib/assertions";
+import type { TreeNode } from "#lib/nodes";
 import { mergeMapWithDefaults } from "#utils/merge";
 
 export type SymbolDomain = "positive" | "negative" | "real" | "complex";

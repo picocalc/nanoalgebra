@@ -1,6 +1,6 @@
+import { isAddOrSubtract } from "./assertions";
 import { negate } from "./convert";
 import type { TreeNode } from "./nodes";
-import { isAddOrSubtract } from "./shared";
 
 function flattenAdditive(
   node: TreeNode,

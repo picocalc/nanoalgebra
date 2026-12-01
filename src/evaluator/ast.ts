@@ -1,8 +1,8 @@
+import { isAbovePowThreshold, isNumerical, isOne } from "#lib/assertions";
 import { ONE } from "#lib/constants";
 import { negate, normalizeDecimal } from "#lib/convert";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { Add, Divide, Integer, Modulo, Multiply, Subtract } from "#lib/nodes";
-import { isAbovePowThreshold, isNumerical, isOne } from "#lib/shared";
 
 export function rebuildBinary(
   type: "ADD" | "SUBTRACT" | "DIVIDE" | "MOD",

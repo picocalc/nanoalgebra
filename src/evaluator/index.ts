@@ -1,3 +1,15 @@
+import {
+  isAddOrSubtract,
+  isEvenInteger,
+  isEvenRoot,
+  isI,
+  isNegativeNumber,
+  isNegativeOne,
+  isNumerical,
+  isOne,
+  isZero,
+  tryGetIntegerValue,
+} from "#lib/assertions";
 import { HALF, MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual } from "#lib/equality";
@@ -14,18 +26,6 @@ import {
   SymbolNode,
   Undefined,
 } from "#lib/nodes";
-import {
-  isAddOrSubtract,
-  isEvenInteger,
-  isEvenRoot,
-  isI,
-  isNegativeNumber,
-  isNegativeOne,
-  isNumerical,
-  isOne,
-  isZero,
-  tryGetIntegerValue,
-} from "#lib/shared";
 import { lcm } from "#math/lcm";
 
 import { addTerms } from "./add";

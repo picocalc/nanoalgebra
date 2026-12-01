@@ -1,7 +1,7 @@
+import { isAbovePowThreshold, isNegativeNumber } from "./assertions";
 import { MINUS_ONE, ZERO } from "./constants";
 import type { DefinedNode, NumericalNode, TreeNode, Undefined } from "./nodes";
 import { Decimal, Fraction, Integer, Multiply } from "./nodes";
-import { isAbovePowThreshold, isNegativeNumber } from "./shared";
 
 export function negate(node: NumericalNode): NumericalNode;
 export function negate(node: DefinedNode): Multiply;

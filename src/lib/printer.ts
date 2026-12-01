@@ -1,10 +1,10 @@
-import type { BinaryNode, Decimal, DefinedNodeType, TreeNode } from "./nodes";
 import {
   isAbovePowThreshold,
   isAddOrSubtract,
   isNegativeNumber,
   isNumerical,
-} from "./shared";
+} from "./assertions";
+import type { BinaryNode, Decimal, DefinedNodeType, TreeNode } from "./nodes";
 
 const PRECEDENCE = {
   INTEGER: 4,

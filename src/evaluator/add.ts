@@ -1,5 +1,5 @@
+import { isZero } from "#lib/assertions";
 import { isEqual } from "#lib/equality";
-import { isZero } from "#lib/shared";
 
 import { extractFactors, type Term } from "./ast";
 import { evaluateNumericBinary, evaluateNumericMultiply } from "./numeric";

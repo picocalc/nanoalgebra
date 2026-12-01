@@ -1,3 +1,8 @@
+import {
+  isAbovePowThreshold,
+  isOne,
+  tryGetIntegerValue,
+} from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import {
   alignDecimals,
@@ -9,7 +14,6 @@ import {
 } from "#lib/convert";
 import type { Fraction, NumericalNode } from "#lib/nodes";
 import { Decimal, Multiply, FunctionCall, Integer, Power } from "#lib/nodes";
-import { isAbovePowThreshold, isOne, tryGetIntegerValue } from "#lib/shared";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod, modPow } from "#math/modulo";
