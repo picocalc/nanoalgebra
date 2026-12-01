@@ -272,8 +272,8 @@ export function evaluateNumericPower(
   let scale: NumericalNode = ONE;
 
   if (left.type === "DECIMAL") {
-    const rem = floorMod(left.exponent, exp.denominator);
-    const quo = (left.exponent - rem) / exp.denominator;
+    const quo = left.exponent / exp.denominator;
+    const rem = left.exponent % exp.denominator;
     if (
       isAbovePowThreshold(10n, rem) ||
       ((left.whole === 1n || left.whole === -1n) && rem !== 0n)

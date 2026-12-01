@@ -265,6 +265,9 @@ describe("evaluate", () => {
         "1 + 2.5e1000000",
       );
 
+      expect(printNode(simplify("1e1000000 / 2"))).toBe("5e999999");
+      expect(printNode(simplify("1/2 * 1e1000000"))).toBe("5e999999");
+
       expect(printNode(simplify("1e1000000 / 3"))).toBe("1/3 * 1e1000000");
       expect(printNode(simplify("1/3 * 1e1000000"))).toBe("1/3 * 1e1000000");
       expect(printNode(simplify("1e1000000 / 3 - 1/3 * 1e1000000"))).toBe("0");
@@ -548,6 +551,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("2^(2/3)"))).toBe("2^(2/3)");
       expect(printNode(simplify("(1/2)^(-2/3)"))).toBe("2^(2/3)");
       expect(printNode(simplify("2^(2/3) - (1/2)^(-2/3)"))).toBe("0");
+
+      expect(printNode(simplify("0.5^(2/3)"))).toBe("1/2 * 2^(1/3)");
+      expect(printNode(simplify("0.5^(2/3) - (1/2)^(2/3)"))).toBe("0");
 
       expect(printNode(simplify("(2^7)^(1/4)"))).toBe("2 * 2^(3/4)");
       expect(printNode(simplify("2^(7/4)"))).toBe("2 * 2^(3/4)");
