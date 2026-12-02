@@ -334,8 +334,8 @@ export class Evaluator {
   }
 
   private tryAddSubtractSymbolic(
-    left: DefinedNode,
-    right: DefinedNode,
+    left: TreeNode,
+    right: TreeNode,
     op: "ADD" | "SUBTRACT",
   ): TreeNode {
     return this.buildSum(
@@ -528,7 +528,7 @@ export class Evaluator {
       const complexFactors = allFactors.filter((f) => this.isComplexSum(f));
       if (complexFactors.length > 0) {
         const otherFactors = allFactors.filter((f) => !this.isComplexSum(f));
-        if (otherFactors.every(isI)) {
+        if (otherFactors.every((f) => isI(f) || this.domain.isReal(f))) {
           const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
           if (!coeff) return null;
           let acc = this.multiplyAll([coeff, ...otherFactors]);
@@ -559,25 +559,44 @@ export class Evaluator {
     return this.multiplyAll([coeff, ...allFactors]);
   }
 
-  private isComplexSum(node: TreeNode): node is Add | Subtract {
-    if (!isAddOrSubtract(node)) return false;
-    let hasI = false;
+  private splitComplexSum(
+    node: TreeNode,
+  ): { re: TreeNode; im: TreeNode } | null {
+    if (!isAddOrSubtract(node)) return null;
+    const real: Term[] = [];
+    const imag: Term[] = [];
+
     for (const term of extractTerms(node)) {
-      if (isI(term.body)) {
-        hasI = true;
-      } else if (!isOne(term.body)) {
-        return false;
+      const { factors } = extractFactors(term.body);
+      const iFactors = factors.filter(isI);
+      if (iFactors.length === 1) {
+        const nonIFactors = factors.filter((f) => !isI(f));
+        imag.push({ coeff: term.coeff, body: this.multiplyAll(nonIFactors) });
+      } else if (iFactors.length === 0) {
+        real.push(term);
       }
     }
-    return hasI;
+
+    if (imag.length === 0) return null;
+    const re = this.buildSum(real);
+    const im = this.buildSum(imag);
+    return this.domain.isReal(re) && this.domain.isReal(im) ? { re, im } : null;
+  }
+
+  private isComplexSum(node: TreeNode): node is Add | Subtract {
+    return this.splitComplexSum(node) !== null;
+  }
+
+  private buildComplex(re: TreeNode, im: TreeNode): TreeNode {
+    if (isZero(im)) return re;
+    const imag = this.multiply(im, new SymbolNode("i"));
+    if (isZero(re)) return imag;
+    return this.tryAddSubtractSymbolic(re, imag, "ADD");
   }
 
   private conjugateComplexSum(node: Add | Subtract): TreeNode {
-    return this.buildSum(
-      extractTerms(node).map((t) =>
-        isI(t.body) ? { coeff: negate(t.coeff), body: t.body } : t,
-      ),
-    );
+    const { re, im } = this.splitComplexSum(node)!;
+    return this.buildComplex(re, this.simplify(negate(im)));
   }
 
   private distributeOverComplexSum(
@@ -585,40 +604,37 @@ export class Evaluator {
     complexSum: Add | Subtract,
   ): TreeNode {
     const { coeff, factors } = extractFactors(scalar);
-    const hasI = factors.length === 1 && isI(factors[0]!);
-    const terms: Term[] = [];
+    const nonIFactors = factors.filter((f) => !isI(f));
+    const hasI = nonIFactors.length < factors.length;
+    const realScalar = this.multiply(coeff, this.multiplyAll(nonIFactors));
+    const { re, im } = this.splitComplexSum(complexSum)!;
 
-    for (const t of extractTerms(complexSum)) {
-      const prod = evaluateNumericMultiply(coeff, t.coeff)!;
-      if (!hasI) {
-        terms.push({ coeff: prod, body: t.body });
-      } else if (isI(t.body)) {
-        terms.push({ coeff: negate(prod), body: ONE });
-      } else {
-        terms.push({ coeff: prod, body: new SymbolNode("i") });
-      }
+    if (!hasI) {
+      return this.buildComplex(
+        this.multiply(realScalar, re),
+        this.multiply(realScalar, im),
+      );
     }
 
-    const realTerms = terms.filter((t) => isOne(t.body));
-    const imagTerms = terms.filter((t) => !isOne(t.body));
-    return this.buildSum(addTerms([...realTerms, ...imagTerms]));
+    return this.buildComplex(
+      this.simplify(negate(this.multiply(realScalar, im))),
+      this.multiply(realScalar, re),
+    );
   }
 
   private multiplyComplexSums(a: Add | Subtract, b: Add | Subtract): TreeNode {
-    const terms: Term[] = [];
-    for (const t1 of extractTerms(a)) {
-      for (const t2 of extractTerms(b)) {
-        const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff)!;
-        if (isI(t1.body) && isI(t2.body)) {
-          terms.push({ coeff: negate(coeff), body: ONE });
-        } else {
-          terms.push({ coeff, body: isOne(t1.body) ? t2.body : t1.body });
-        }
-      }
-    }
-    const realTerms = terms.filter((t) => isOne(t.body));
-    const imagTerms = terms.filter((t) => !isOne(t.body));
-    return this.buildSum(addTerms([...realTerms, ...imagTerms]));
+    const { re: aRe, im: aIm } = this.splitComplexSum(a)!;
+    const { re: bRe, im: bIm } = this.splitComplexSum(b)!;
+
+    const ac = this.multiply(aRe, bRe);
+    const bd = this.multiply(aIm, bIm);
+    const ad = this.multiply(aRe, bIm);
+    const bc = this.multiply(aIm, bRe);
+
+    return this.buildComplex(
+      this.simplify(new Subtract(ac, bd)),
+      this.simplify(new Add(ad, bc)),
+    );
   }
 
   private tryDivideSymbolic(

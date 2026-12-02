@@ -1201,6 +1201,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("(1 + i)(1 - i)", options))).toBe("2");
       expect(printNode(simplify("(1 + i)(1 + i)", options))).toBe("2i");
       expect(printNode(simplify("(3 + 2i)(2 + 3i)", options))).toBe("13i");
+
+      expect(
+        printNode(simplify("sqrt(2) * (sqrt(2) + sqrt(-2))", options)),
+      ).toBe("2 + 2i");
     });
 
     it("handles division of complex numbers", () => {
