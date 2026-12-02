@@ -241,34 +241,18 @@ export class Evaluator {
         );
       }
     }
-    if (this.domain.complex && isAddOrSubtract(node)) {
-      const real: Term[] = [];
-      const imag: Term[] = [];
-
-      for (const term of extractTerms(node)) {
-        const { factors } = extractFactors(term.body);
-        const nonIFactors = factors.filter((f) => !isI(f));
-        if (nonIFactors.length < factors.length) {
-          imag.push({ coeff: term.coeff, body: this.multiplyAll(nonIFactors) });
-        } else {
-          real.push(term);
-        }
-      }
-
-      if (imag.length > 0) {
-        const re = this.buildSum(real);
-        const im = this.buildSum(imag);
-        if (this.domain.isReal(re) && this.domain.isReal(im)) {
-          return this.power(
-            this.simplify(
-              new Add(
-                new Power(re, new Integer(2n)),
-                new Power(im, new Integer(2n)),
-              ),
+    if (this.domain.complex) {
+      const split = this.splitComplexSum(node);
+      if (split) {
+        return this.power(
+          this.simplify(
+            new Add(
+              new Power(split.re, new Integer(2n)),
+              new Power(split.im, new Integer(2n)),
             ),
-            HALF,
-          );
-        }
+          ),
+          HALF,
+        );
       }
     }
     return new FunctionCall("abs", [node]);
