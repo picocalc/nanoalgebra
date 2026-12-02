@@ -1194,6 +1194,20 @@ describe("evaluate", () => {
       expect(printNode(simplify("pi / 2i", options))).toBe("-pi/2 * i");
     });
 
+    it("handles multiplication of complex numbers", () => {
+      expect(printNode(simplify("2(1 + i)", options))).toBe("2 + 2i");
+      expect(printNode(simplify("i(2 - 2i)", options))).toBe("2 + 2i");
+      expect(printNode(simplify("(1 + 2i)(3 + i)", options))).toBe("1 + 7i");
+      expect(printNode(simplify("(1 + i)(1 - i)", options))).toBe("2");
+      expect(printNode(simplify("(1 + i)(1 + i)", options))).toBe("2i");
+      expect(printNode(simplify("(3 + 2i)(2 + 3i)", options))).toBe("13i");
+    });
+
+    it("handles division of complex numbers", () => {
+      expect(printNode(simplify("(2 + 2i) / 2", options))).toBe("1 + i");
+      expect(printNode(simplify("2 / (1 + i)", options))).toBe("1 - i");
+    });
+
     it("handles exponentiation in complex domain", () => {
       expect(printNode(simplify("(-z)^2", options))).toBe("z^2");
       expect(printNode(simplify("(-z)^3", options))).toBe("-z^3");

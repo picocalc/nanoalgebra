@@ -416,6 +416,8 @@ export class Evaluator {
     const b = this.unpackBase(rightFactor);
 
     if (isEqual(a.base, b.base)) {
+      if (!isDivide && this.isComplexSum(a.base)) return null;
+
       const bExp = isDivide ? negate(b.exp) : b.exp;
 
       if (a.abs === b.abs) {
@@ -521,6 +523,25 @@ export class Evaluator {
     );
     if (changed) return this.multiplyAll(factors);
 
+    if (this.domain.complex) {
+      const allFactors = [...t1.factors, ...t2.factors];
+      const complexFactors = allFactors.filter((f) => this.isComplexSum(f));
+      if (complexFactors.length > 0) {
+        const otherFactors = allFactors.filter((f) => !this.isComplexSum(f));
+        if (otherFactors.every(isI)) {
+          const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
+          if (!coeff) return null;
+          let acc = this.multiplyAll([coeff, ...otherFactors]);
+          for (const cf of complexFactors) {
+            acc = this.isComplexSum(acc)
+              ? this.multiplyComplexSums(acc, cf)
+              : this.distributeOverComplexSum(acc, cf);
+          }
+          return acc;
+        }
+      }
+    }
+
     if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
@@ -536,6 +557,68 @@ export class Evaluator {
     }
 
     return this.multiplyAll([coeff, ...allFactors]);
+  }
+
+  private isComplexSum(node: TreeNode): node is Add | Subtract {
+    if (!isAddOrSubtract(node)) return false;
+    let hasI = false;
+    for (const term of extractTerms(node)) {
+      if (isI(term.body)) {
+        hasI = true;
+      } else if (!isOne(term.body)) {
+        return false;
+      }
+    }
+    return hasI;
+  }
+
+  private conjugateComplexSum(node: Add | Subtract): TreeNode {
+    return this.buildSum(
+      extractTerms(node).map((t) =>
+        isI(t.body) ? { coeff: negate(t.coeff), body: t.body } : t,
+      ),
+    );
+  }
+
+  private distributeOverComplexSum(
+    scalar: TreeNode,
+    complexSum: Add | Subtract,
+  ): TreeNode {
+    const { coeff, factors } = extractFactors(scalar);
+    const hasI = factors.length === 1 && isI(factors[0]!);
+    const terms: Term[] = [];
+
+    for (const t of extractTerms(complexSum)) {
+      const prod = evaluateNumericMultiply(coeff, t.coeff)!;
+      if (!hasI) {
+        terms.push({ coeff: prod, body: t.body });
+      } else if (isI(t.body)) {
+        terms.push({ coeff: negate(prod), body: ONE });
+      } else {
+        terms.push({ coeff: prod, body: new SymbolNode("i") });
+      }
+    }
+
+    const realTerms = terms.filter((t) => isOne(t.body));
+    const imagTerms = terms.filter((t) => !isOne(t.body));
+    return this.buildSum(addTerms([...realTerms, ...imagTerms]));
+  }
+
+  private multiplyComplexSums(a: Add | Subtract, b: Add | Subtract): TreeNode {
+    const terms: Term[] = [];
+    for (const t1 of extractTerms(a)) {
+      for (const t2 of extractTerms(b)) {
+        const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff)!;
+        if (isI(t1.body) && isI(t2.body)) {
+          terms.push({ coeff: negate(coeff), body: ONE });
+        } else {
+          terms.push({ coeff, body: isOne(t1.body) ? t2.body : t1.body });
+        }
+      }
+    }
+    const realTerms = terms.filter((t) => isOne(t.body));
+    const imagTerms = terms.filter((t) => !isOne(t.body));
+    return this.buildSum(addTerms([...realTerms, ...imagTerms]));
   }
 
   private tryDivideSymbolic(
@@ -561,6 +644,20 @@ export class Evaluator {
       const restDen = den.factors.filter((f) => f !== iFactor);
       const newDen = this.multiply(den.coeff, this.multiplyAll(restDen));
       return this.simplify(new Divide(this.multiply(left, invI), newDen));
+    }
+
+    const complexDenFactor = this.domain.complex
+      ? den.factors.find((f) => this.isComplexSum(f))
+      : undefined;
+    if (complexDenFactor) {
+      const conj = this.conjugateComplexSum(complexDenFactor);
+      const restDen = den.factors.filter((f) => f !== complexDenFactor);
+      const newDen = this.multiplyAll([
+        den.coeff,
+        this.multiply(complexDenFactor, conj),
+        ...restDen,
+      ]);
+      return this.simplify(new Divide(this.multiply(left, conj), newDen));
     }
 
     if (num.factors.length === 0) {
