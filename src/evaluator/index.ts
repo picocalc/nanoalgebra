@@ -634,13 +634,6 @@ export class Evaluator {
       return this.multiply(coeff, this.power(base, this.simplify(negate(exp))));
     }
 
-    if (den.factors.length === 0) {
-      const coeff = evaluateNumericDivide(num.coeff, den.coeff);
-      if (!coeff) return null;
-
-      return this.multiply(coeff, num.body);
-    }
-
     const { factors, remainingDen, changed } = this.combineFactors(
       num.factors,
       den.factors,
