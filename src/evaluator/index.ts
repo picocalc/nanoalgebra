@@ -51,6 +51,8 @@ import {
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
 
+type ComplexPair = { re: TreeNode; im: TreeNode };
+
 export class Evaluator {
   private readonly domain: Domain;
 
@@ -244,19 +246,9 @@ export class Evaluator {
         );
       }
     }
-    if (this.domain.complex) {
-      const split = this.splitComplexSum(node);
-      if (split) {
-        return this.power(
-          this.simplify(
-            new Add(
-              new Power(split.re, new Integer(2n)),
-              new Power(split.im, new Integer(2n)),
-            ),
-          ),
-          HALF,
-        );
-      }
+    if (isAddOrSubtract(node)) {
+      const parts = this.toComplexParts(node);
+      if (parts) return this.power(this.complexSquareSum(parts), HALF);
     }
     return new FunctionCall("abs", [node]);
   }
@@ -511,20 +503,14 @@ export class Evaluator {
     if (changed) return this.multiplyAll(factors);
 
     if (this.domain.complex) {
-      const allFactors = [...t1.factors, ...t2.factors];
-      const complexFactors = allFactors.filter((f) => this.isComplexSum(f));
-      if (complexFactors.length > 0) {
-        const otherFactors = allFactors.filter((f) => !this.isComplexSum(f));
-        if (otherFactors.every((f) => isI(f) || this.domain.isReal(f))) {
-          const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
-          if (!coeff) return null;
-          let acc = this.multiplyAll([coeff, ...otherFactors]);
-          for (const cf of complexFactors) {
-            acc = this.isComplexSum(acc)
-              ? this.multiplyComplexSums(acc, cf)
-              : this.distributeOverComplexSum(acc, cf);
-          }
-          return acc;
+      const allFactors = [t1.coeff, ...t1.factors, t2.coeff, ...t2.factors];
+      if (allFactors.some((f) => this.isComplexSum(f))) {
+        const parts = allFactors.map((f) => this.toComplexParts(f));
+        if (parts.every((p) => !!p)) {
+          const product = parts.reduce((acc, p) =>
+            this.multiplyComplex(acc, p),
+          );
+          return this.buildComplex(product.re, product.im);
         }
       }
     }
@@ -546,9 +532,10 @@ export class Evaluator {
     return this.multiplyAll([coeff, ...allFactors]);
   }
 
-  private splitComplexSum(
-    node: TreeNode,
-  ): { re: TreeNode; im: TreeNode } | null {
+  private toComplexParts(node: TreeNode): ComplexPair | null {
+    if (isI(node)) return { re: ZERO, im: ONE };
+    if (this.domain.isReal(node)) return { re: node, im: ZERO };
+
     if (!isAddOrSubtract(node)) return null;
     const real: Term[] = [];
     const imag: Term[] = [];
@@ -571,7 +558,7 @@ export class Evaluator {
   }
 
   private isComplexSum(node: TreeNode): node is Add | Subtract {
-    return this.splitComplexSum(node) !== null;
+    return isAddOrSubtract(node) && this.toComplexParts(node) !== null;
   }
 
   private buildComplex(re: TreeNode, im: TreeNode): TreeNode {
@@ -581,46 +568,21 @@ export class Evaluator {
     return this.tryAddSubtractSymbolic(re, imag, "ADD");
   }
 
-  private conjugateComplexSum(node: Add | Subtract): TreeNode {
-    const { re, im } = this.splitComplexSum(node)!;
-    return this.buildComplex(re, this.simplify(negate(im)));
+  private multiplyComplex(a: ComplexPair, b: ComplexPair): ComplexPair {
+    const ac = this.multiply(a.re, b.re);
+    const bd = this.multiply(a.im, b.im);
+    const ad = this.multiply(a.re, b.im);
+    const bc = this.multiply(a.im, b.re);
+
+    return {
+      re: this.simplify(new Subtract(ac, bd)),
+      im: this.simplify(new Add(ad, bc)),
+    };
   }
 
-  private distributeOverComplexSum(
-    scalar: TreeNode,
-    complexSum: Add | Subtract,
-  ): TreeNode {
-    const { coeff, factors } = extractFactors(scalar);
-    const nonIFactors = factors.filter((f) => !isI(f));
-    const hasI = nonIFactors.length < factors.length;
-    const realScalar = this.multiply(coeff, this.multiplyAll(nonIFactors));
-    const { re, im } = this.splitComplexSum(complexSum)!;
-
-    if (!hasI) {
-      return this.buildComplex(
-        this.multiply(realScalar, re),
-        this.multiply(realScalar, im),
-      );
-    }
-
-    return this.buildComplex(
-      this.simplify(negate(this.multiply(realScalar, im))),
-      this.multiply(realScalar, re),
-    );
-  }
-
-  private multiplyComplexSums(a: Add | Subtract, b: Add | Subtract): TreeNode {
-    const { re: aRe, im: aIm } = this.splitComplexSum(a)!;
-    const { re: bRe, im: bIm } = this.splitComplexSum(b)!;
-
-    const ac = this.multiply(aRe, bRe);
-    const bd = this.multiply(aIm, bIm);
-    const ad = this.multiply(aRe, bIm);
-    const bc = this.multiply(aIm, bRe);
-
-    return this.buildComplex(
-      this.simplify(new Subtract(ac, bd)),
-      this.simplify(new Add(ad, bc)),
+  private complexSquareSum({ re, im }: ComplexPair) {
+    return this.simplify(
+      new Add(new Power(re, new Integer(2n)), new Power(im, new Integer(2n))),
     );
   }
 
@@ -653,13 +615,11 @@ export class Evaluator {
       ? den.factors.find((f) => this.isComplexSum(f))
       : undefined;
     if (complexDenFactor) {
-      const conj = this.conjugateComplexSum(complexDenFactor);
+      const parts = this.toComplexParts(complexDenFactor)!;
+      const conj = this.buildComplex(parts.re, this.simplify(negate(parts.im)));
+      const normSq = this.complexSquareSum(parts);
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
-      const newDen = this.multiplyAll([
-        den.coeff,
-        this.multiply(complexDenFactor, conj),
-        ...restDen,
-      ]);
+      const newDen = this.multiplyAll([den.coeff, normSq, ...restDen]);
       return this.simplify(new Divide(this.multiply(left, conj), newDen));
     }
 
