@@ -104,6 +104,12 @@ describe("printNode and .toString()", () => {
     testPrint("pi^(2/3)").toMatchInlineSnapshot(`"pi^(2 / 3)"`);
   });
 
+  it("handles factorial", () => {
+    testPrint("5!").toMatchInlineSnapshot(`"5!"`);
+    testPrint("-2!").toMatchInlineSnapshot(`"-2!"`);
+    testPrint("(-2)!").toMatchInlineSnapshot(`"(-2)!"`);
+  });
+
   it("handles undefined", () => {
     testPrint("undefined").toMatchInlineSnapshot(`"undefined"`);
   });

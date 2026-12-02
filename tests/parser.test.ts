@@ -32,6 +32,14 @@ describe("parse", () => {
     });
   });
 
+  it("handles factorial", () => {
+    expect(parse("5!")).toMatchObject({
+      type: "FUNCTION",
+      name: "factorial",
+      args: [{ type: "INTEGER", value: 5n }],
+    });
+  });
+
   it("handles undefined", () => {
     expect(parse("undefined")).toMatchObject({
       type: "UNDEFINED",
