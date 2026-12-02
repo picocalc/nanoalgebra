@@ -1040,7 +1040,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(x) * abs(x)"))).toBe("x^2");
       expect(printNode(simplify("abs(x^4)"))).toBe("x^4");
       expect(printNode(simplify("abs(x)^4"))).toBe("x^4");
-      expect(printNode(simplify("abs(x^x)"))).toBe("abs(x^x)");
+      expect(printNode(simplify("abs(x^x)"))).toBe("abs(x)^x");
       expect(printNode(simplify("(abs(x)^3)^2"))).toBe("x^6");
       expect(printNode(simplify("(abs(x^3))^2"))).toBe("x^6");
       expect(printNode(simplify("abs(abs(x))"))).toBe("abs(x)");
@@ -1285,8 +1285,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(pi)", options))).toBe("pi");
       expect(printNode(simplify("abs(e^pi)", options))).toBe("e^pi");
 
-      expect(printNode(simplify("abs(z^2)", options))).toBe("abs(z^2)");
       expect(printNode(simplify("abs(z)^2", options))).toBe("abs(z)^2");
+      expect(printNode(simplify("abs(z^2)", options))).toBe("abs(z)^2");
       expect(printNode(simplify("abs(z) * abs(z)", options))).toBe("abs(z)^2");
       expect(printNode(simplify("abs(2^z)", options))).toBe("abs(2^z)");
       expect(printNode(simplify("abs(e^z)", options))).toBe("abs(e^z)");
@@ -1313,6 +1313,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(i - sqrt(3))", options))).toBe("2");
 
       expect(printNode(simplify("abs(1 + i)", options))).toBe("2^(1/2)");
+
+      expect(printNode(simplify("abs((1 + 2i)^2)", options))).toBe("5");
     });
 
     it("handles sqrt function with abs function in complex domain", () => {

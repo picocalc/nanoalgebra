@@ -230,6 +230,9 @@ export class Evaluator {
     if (isI(node)) return ONE;
     if (this.domain.isPositive(node)) return node;
     if (this.domain.isNegative(node)) return this.simplify(negate(node));
+    if (node.type === "POWER" && this.domain.isReal(node.right)) {
+      return this.power(this.abs(node.left), node.right);
+    }
     if (node.type === "MULTIPLY") {
       const { coeff, factors } = extractFactors(node);
       const nonUnitFactors = factors.filter((f) => !isI(f));
