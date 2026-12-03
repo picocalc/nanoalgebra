@@ -638,6 +638,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("5000! / 4999!"))).toBe("5000");
       expect(printNode(simplify("10001! / 9999!"))).toBe("100010000");
       expect(printNode(simplify("5000! / 3"))).toBe("5000!/3");
+
+      expect(printNode(simplify("sqrt(50000!) / sqrt(49999!)"))).toBe(
+        "100 * 5^(1/2)",
+      );
     });
   });
 
@@ -1169,6 +1173,9 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("floor(2x) + ceil(-2x)"))).toBe("0");
       expect(printNode(simplify("floor(-2x) + ceil(2x)"))).toBe("0");
+
+      expect(printNode(simplify("floor(5000!)"))).toBe("5000!");
+      expect(printNode(simplify("ceil(5000!)"))).toBe("5000!");
     });
 
     it("handles floor and ceil functions with abs function", () => {

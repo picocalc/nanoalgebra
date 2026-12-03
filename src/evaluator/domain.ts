@@ -122,7 +122,8 @@ export class Domain {
       node.args.length === 1 &&
       (node.name === "floor" ||
         node.name === "ceil" ||
-        (node.name === "abs" && this.isInteger(node.args[0])))
+        ((node.name === "abs" || node.name === "factorial") &&
+          this.isInteger(node.args[0])))
     ) {
       return true;
     }
