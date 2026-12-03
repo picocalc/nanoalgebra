@@ -603,7 +603,12 @@ describe("evaluate", () => {
     });
 
     it("handles division of terms with radicals", () => {
-      expect(printNode(simplify("(2 + sqrt(2))/2"))).toBe("1 + 1/2 * 2^(1/2)");
+      expect(printNode(simplify("(2 + sqrt(2)) / 2"))).toBe(
+        "1 + 1/2 * 2^(1/2)",
+      );
+      expect(printNode(simplify("(sqrt(6) + sqrt(2)) / sqrt(2)"))).toBe(
+        "3^(1/2) + 1",
+      );
     });
 
     it("handles rationalisation of denominator", () => {
@@ -611,6 +616,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("1 / (sqrt(2) - 1)"))).toBe("2^(1/2) + 1");
       expect(printNode(simplify("2/(sqrt(7) - sqrt(5))"))).toBe(
         "7^(1/2) + 5^(1/2)",
+      );
+      expect(printNode(simplify("(sqrt(2) + 1) / (sqrt(2) - 1)"))).toBe(
+        "3 + 2 * 2^(1/2)",
       );
     });
 
