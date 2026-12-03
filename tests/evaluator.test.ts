@@ -590,7 +590,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(0.25)"))).toBe("0.5");
     });
 
-    it("handles multiplication of terms with radicals", () => {
+    it("handles multiplication of radical expression", () => {
       expect(printNode(simplify("sqrt(2) * (sqrt(2) + 1)"))).toBe(
         "2 + 2^(1/2)",
       );
@@ -602,7 +602,7 @@ describe("evaluate", () => {
       ).toBe("2");
     });
 
-    it("handles division of terms with radicals", () => {
+    it("handles division of radical expression", () => {
       expect(printNode(simplify("(2 + sqrt(2)) / 2"))).toBe(
         "1 + 1/2 * 2^(1/2)",
       );
