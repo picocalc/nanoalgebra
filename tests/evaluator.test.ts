@@ -89,6 +89,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("2(1+2)^3"))).toBe("54");
       expect(printNode(simplify("2(2)^2"))).toBe("8");
     });
+
+    it("handles order of exponentiation with factorial", () => {
+      expect(printNode(simplify("3!^3"))).toBe("216");
+      expect(printNode(simplify("3^3!"))).toBe("729");
+    });
   });
 
   it("handles unary operators with multiplication", () => {
@@ -604,6 +609,42 @@ describe("evaluate", () => {
     });
   });
 
+  describe("factorial", () => {
+    it("handles factorial of non-negative integers", () => {
+      expect(printNode(simplify("0!"))).toBe("1");
+      expect(printNode(simplify("1!"))).toBe("1");
+      expect(printNode(simplify("2!"))).toBe("2");
+      expect(printNode(simplify("3!"))).toBe("6");
+      expect(printNode(simplify("4!"))).toBe("24");
+      expect(printNode(simplify("5!"))).toBe("120");
+    });
+
+    it("handles factorial of negative integers", () => {
+      expectUndefined("(-1)!").toMatchInlineSnapshot(`"(-1)!"`);
+      expectUndefined("(-2)!").toMatchInlineSnapshot(`"(-2)!"`);
+      expectUndefined("(-3)!").toMatchInlineSnapshot(`"(-3)!"`);
+    });
+
+    it("handles negation of factorial", () => {
+      expect(printNode(simplify("-5!"))).toBe("-120");
+    });
+
+    it("handles factorial of large numbers", () => {
+      expect(printNode(simplify("4001!"))).toBe("4001!");
+      expect(printNode(simplify("5000!"))).toBe("5000!");
+    });
+
+    it("handles division of factorials of large numbers", () => {
+      expect(printNode(simplify("5000! / 4999!"))).toBe("5000");
+      expect(printNode(simplify("10001! / 9999!"))).toBe("100010000");
+      expect(printNode(simplify("5000! / 3"))).toBe("5000!/3");
+
+      expect(printNode(simplify("sqrt(50000!) / sqrt(49999!)"))).toBe(
+        "100 * 5^(1/2)",
+      );
+    });
+  });
+
   describe("constants", () => {
     it("handles a constant", () => {
       expect(printNode(simplify("pi"))).toBe("pi");
@@ -1030,8 +1071,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(abs(pi))"))).toBe("pi");
       expect(printNode(simplify("abs(pi) * abs(pi)"))).toBe("pi^2");
 
+      expect(printNode(simplify("abs((-pi - e)^2)"))).toBe("(-pi - e)^2");
+      expect(printNode(simplify("abs((-pi - e)^3)"))).toBe("(pi + e)^3");
+
       expect(printNode(simplify("abs(x)"))).toBe("abs(x)");
       expect(printNode(simplify("abs(-x)"))).toBe("abs(x)");
+      expect(printNode(simplify("abs(x + 1)"))).toBe("abs(x + 1)");
       expect(printNode(simplify("abs(x^2)"))).toBe("x^2");
       expect(printNode(simplify("abs(x^1e2)"))).toBe("x^100");
       expect(printNode(simplify("abs(2^x)"))).toBe("2^x");
@@ -1062,6 +1107,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(x - pi)", negativeXoptions))).toBe(
         "-x + pi",
       );
+      expect(printNode(simplify("abs(x^2)", negativeXoptions))).toBe("x^2");
+      expect(printNode(simplify("abs(x^3)", negativeXoptions))).toBe("-x^3");
+
+      expect(printNode(simplify("abs(a * b)"))).toBe("abs(a) * abs(b)");
+
+      expect(printNode(simplify("abs(5000!)"))).toBe("5000!");
     });
 
     it("handles sqrt function with abs function", () => {
@@ -1127,6 +1178,9 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("floor(2x) + ceil(-2x)"))).toBe("0");
       expect(printNode(simplify("floor(-2x) + ceil(2x)"))).toBe("0");
+
+      expect(printNode(simplify("floor(5000!)"))).toBe("5000!");
+      expect(printNode(simplify("ceil(5000!)"))).toBe("5000!");
     });
 
     it("handles floor and ceil functions with abs function", () => {
@@ -1318,6 +1372,15 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(1 + i)", options))).toBe("2^(1/2)");
 
       expect(printNode(simplify("abs((1 + 2i)^2)", options))).toBe("5");
+
+      expect(
+        printNode(
+          simplify("abs(x + 1)", {
+            complex: true,
+            constants: new Map([["x", "real"]]),
+          }),
+        ),
+      ).toBe("abs(x + 1)");
     });
 
     it("handles sqrt function with abs function in complex domain", () => {

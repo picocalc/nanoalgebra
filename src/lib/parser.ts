@@ -32,6 +32,7 @@ export interface ParserOptions {
 export const functions: ReadonlySet<string> = new Set([
   "abs",
   "ceil",
+  "factorial",
   "floor",
   "sqrt",
 ]);
@@ -168,8 +169,24 @@ export class Parser {
     throw new ParserError(`Unexpected token type '${token.type}'`, token.pos);
   }
 
+  private parsePostfix(): TreeNode {
+    let node = this.parseFactor();
+
+    let token;
+    while ((token = this.peek())) {
+      if (token.type === "FACTORIAL") {
+        this.consume(token);
+        node = new FunctionCall("factorial", [node]);
+      } else {
+        break;
+      }
+    }
+
+    return node;
+  }
+
   private parseExponent(): TreeNode {
-    let left = this.parseFactor();
+    let left = this.parsePostfix();
 
     const token = this.peek();
     if (token?.type === "POW") {

@@ -38,6 +38,16 @@ function startsWithNegSign(node: TreeNode): boolean {
   return false;
 }
 
+function startsWithDigit(node: TreeNode): boolean {
+  if (node.type === "UNDEFINED") return startsWithDigit(node.node);
+  if (node.type === "INTEGER") return node.value >= 0n;
+  if (node.type === "DECIMAL") return node.whole >= 0n;
+  if (node.type === "FUNCTION" && node.name === "factorial") {
+    return startsWithDigit(node.args[0]);
+  }
+  return false;
+}
+
 function printBinary(self: BinaryNode, operator: string): string {
   const { left, right } = self;
   const p = PRECEDENCE[self.type];
@@ -92,7 +102,8 @@ function printNode(node: TreeNode): string {
             !(
               isNumerical(right.left) &&
               (right.right.type === "SYMBOL" ||
-                right.right.type === "FUNCTION" ||
+                (right.right.type === "FUNCTION" &&
+                  !startsWithDigit(right.right)) ||
                 (right.right.type === "POWER" &&
                   right.right.left.type === "SYMBOL"))
             ));
@@ -101,7 +112,7 @@ function printNode(node: TreeNode): string {
       }
       if (
         right.type === "SYMBOL" ||
-        right.type === "FUNCTION" ||
+        (right.type === "FUNCTION" && !startsWithDigit(right)) ||
         (right.type === "POWER" && right.left.type === "SYMBOL")
       ) {
         if (left.type === "INTEGER" || left.type === "DECIMAL") {
@@ -116,6 +127,15 @@ function printNode(node: TreeNode): string {
                 : `${left.numerator}`;
           return `${coeff}${printNode(right)}/${left.denominator}`;
         }
+      }
+      if (
+        left.type === "FRACTION" &&
+        (left.numerator === 1n || left.numerator === -1n) &&
+        right.type === "FUNCTION" &&
+        startsWithDigit(right)
+      ) {
+        const sign = left.numerator === -1n ? "-" : "";
+        return `${sign}${printNode(right)}/${left.denominator}`;
       }
       return printBinary(node, " * ");
     }
@@ -132,8 +152,15 @@ function printNode(node: TreeNode): string {
     case "SYMBOL":
       return node.name;
 
-    case "FUNCTION":
+    case "FUNCTION": {
+      if (node.name === "factorial" && node.args.length === 1) {
+        const arg = node.args[0];
+        const needsParens =
+          getPrecedence(arg) < PRECEDENCE.FUNCTION || startsWithNegSign(arg);
+        return needsParens ? `(${printNode(arg)})!` : `${printNode(arg)}!`;
+      }
       return `${node.name}(${node.args.map((n) => printNode(n)).join(", ")})`;
+    }
   }
 }
 

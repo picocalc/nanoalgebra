@@ -5,7 +5,6 @@ import {
   isNegativeNumber,
   isNumerical,
   isZero,
-  tryGetIntegerValue,
 } from "#lib/assertions";
 import type { TreeNode } from "#lib/nodes";
 import { mergeMapWithDefaults } from "#utils/merge";
@@ -59,7 +58,11 @@ export class Domain {
     if (this.of(node) === "positive") return true;
     if (node.type === "FUNCTION") {
       if (node.name === "abs") return true;
-      if (node.name === "floor" || node.name === "ceil") {
+      if (
+        node.name === "floor" ||
+        node.name === "ceil" ||
+        node.name === "factorial"
+      ) {
         return this.isPositive(node.args[0]);
       }
     }
@@ -91,10 +94,6 @@ export class Domain {
   public isNegative(node: TreeNode): boolean {
     if (isNegativeNumber(node)) return true;
     if (this.of(node) === "negative") return true;
-    if (node.type === "POWER") {
-      const exp = tryGetIntegerValue(node.right);
-      return exp !== null && exp % 2n !== 0n && this.isNegative(node.left);
-    }
     if (node.type === "ADD") {
       return this.isNegative(node.left) && this.isNegative(node.right);
     }
@@ -118,7 +117,8 @@ export class Domain {
       node.args.length === 1 &&
       (node.name === "floor" ||
         node.name === "ceil" ||
-        (node.name === "abs" && this.isInteger(node.args[0])))
+        ((node.name === "abs" || node.name === "factorial") &&
+          this.isInteger(node.args[0])))
     ) {
       return true;
     }

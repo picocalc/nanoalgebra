@@ -2,6 +2,7 @@ import {
   isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
+  isFunction,
   isI,
   isNegativeNumber,
   isNegativeOne,
@@ -97,6 +98,9 @@ export class Evaluator {
         }
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
+        }
+        if (name === "factorial") {
+          return this.factorial(args[0]);
         }
         return simplified;
       }
@@ -237,30 +241,23 @@ export class Evaluator {
     }
     if (node.type === "MULTIPLY") {
       const { coeff, factors } = extractFactors(node);
-      const known: TreeNode[] = [];
-      const unknown: TreeNode[] = [];
-
-      for (const f of [coeff, ...factors]) {
-        const absF = this.abs(f);
-        if (isEqual(absF, new FunctionCall("abs", [f]))) {
-          unknown.push(f);
-        } else {
-          known.push(absF);
-        }
-      }
-
-      if (known.length > 0) {
-        const prefix = this.multiplyAll(known);
-        return unknown.length === 0
-          ? prefix
-          : this.multiply(prefix, this.abs(this.multiplyAll(unknown)));
-      }
+      return this.multiplyAll([coeff, ...factors].map((f) => this.abs(f)));
     }
-    if (isAddOrSubtract(node)) {
+    if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = this.toComplexParts(node);
       if (parts) return this.power(this.complexSquareSum(parts), HALF);
     }
     return new FunctionCall("abs", [node]);
+  }
+
+  private factorial(node: TreeNode): TreeNode {
+    const original = new FunctionCall("factorial", [node]);
+    const n = tryGetIntegerValue(node);
+    if (n === null || n > 4000n) return original;
+    if (n < 0n) return new Undefined(original);
+    let result = 1n;
+    for (let i = 2n; i <= n; i++) result *= i;
+    return new Integer(result);
   }
 
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
@@ -341,11 +338,7 @@ export class Evaluator {
 
   private unpackBase(node: TreeNode) {
     const { base, exp } = getBaseAndExp(node);
-    const abs =
-      base.type === "FUNCTION" &&
-      base.name === "abs" &&
-      base.args.length === 1 &&
-      this.domain.isReal(base.args[0]);
+    const abs = isFunction(base, "abs") && this.domain.isReal(base.args[0]);
     return { base: abs ? base.args[0] : base, exp, abs };
   }
 
@@ -470,6 +463,28 @@ export class Evaluator {
         merged.push(this.packBase(a.base, totalAbs, true));
       }
       return merged;
+    }
+
+    if (
+      isDivide &&
+      isEqual(a.exp, b.exp) &&
+      isFunction(a.base, "factorial") &&
+      isFunction(b.base, "factorial")
+    ) {
+      const n = tryGetIntegerValue(a.base.args[0]);
+      const m = tryGetIntegerValue(b.base.args[0]);
+      if (n !== null && m !== null && n >= 0n && m >= 0n) {
+        const diff = n > m ? n - m : m - n;
+        if (diff <= 4000) {
+          const [low, high] = n > m ? [m, n] : [n, m];
+          let prod = 1n;
+          for (let i = low + 1n; i <= high; i++) {
+            prod *= i;
+          }
+          const exp = n > m ? a.exp : this.simplify(negate(a.exp));
+          return [this.power(new Integer(prod), exp)];
+        }
+      }
     }
 
     if (
@@ -611,7 +626,7 @@ export class Evaluator {
 
     const iFactor = den.factors.find((f) => {
       const { base, exp } = getBaseAndExp(f);
-      return isI(base) && tryGetIntegerValue(exp) !== null;
+      return isI(base) && tryGetIntegerValue(exp);
     });
     if (iFactor) {
       const { base, exp } = getBaseAndExp(iFactor);
@@ -664,7 +679,7 @@ export class Evaluator {
     right: DefinedNode,
     exp: bigint | null,
   ): TreeNode | null {
-    if (exp !== null && isI(left)) {
+    if (exp && isI(left)) {
       switch (exp & 3n) {
         case 0n:
           return ONE;
