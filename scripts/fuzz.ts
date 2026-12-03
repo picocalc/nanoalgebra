@@ -4,7 +4,7 @@ import type { TreeNode } from "#lib/nodes";
 import { simplify, functions, printNode } from "#src";
 
 const OPS = ["+", "-", "*", "/", "^", "%"];
-const VARS = ["pi", "e", "x"];
+const VARS = ["pi", "e", "x", "y"];
 const NUMS = [
   "0",
   "0.5",

@@ -1100,6 +1100,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(x - pi)", negativeXoptions))).toBe(
         "-x + pi",
       );
+
+      expect(printNode(simplify("abs(a * b)"))).toBe("abs(a) * abs(b)");
     });
 
     it("handles sqrt function with abs function", () => {

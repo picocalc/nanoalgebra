@@ -241,24 +241,7 @@ export class Evaluator {
     }
     if (node.type === "MULTIPLY") {
       const { coeff, factors } = extractFactors(node);
-      const known: TreeNode[] = [];
-      const unknown: TreeNode[] = [];
-
-      for (const f of [coeff, ...factors]) {
-        const absF = this.abs(f);
-        if (isEqual(absF, new FunctionCall("abs", [f]))) {
-          unknown.push(f);
-        } else {
-          known.push(absF);
-        }
-      }
-
-      if (known.length > 0) {
-        const prefix = this.multiplyAll(known);
-        return unknown.length === 0
-          ? prefix
-          : this.multiply(prefix, this.abs(this.multiplyAll(unknown)));
-      }
+      return this.multiplyAll([coeff, ...factors].map((f) => this.abs(f)));
     }
     if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = this.toComplexParts(node);
