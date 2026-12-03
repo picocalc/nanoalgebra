@@ -540,6 +540,19 @@ export class Evaluator {
       }
     }
 
+    const allProductFactors = [
+      t1.coeff,
+      ...t1.factors,
+      t2.coeff,
+      ...t2.factors,
+    ];
+    if (
+      allProductFactors.some(isAddOrSubtract) &&
+      allProductFactors.some((f) => this.hasRadical(f))
+    ) {
+      return this.expandRadicalProduct(allProductFactors);
+    }
+
     if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
@@ -611,6 +624,67 @@ export class Evaluator {
     );
   }
 
+  private hasRadical(node: TreeNode): boolean {
+    if (node.type === "POWER" && isNumerical(node.right)) {
+      const exp = tryToFraction(node.right);
+      if (exp !== null && exp.denominator !== 1n) return true;
+      return this.hasRadical(node.left) || this.hasRadical(node.right);
+    }
+    if (
+      node.type === "MULTIPLY" ||
+      node.type === "ADD" ||
+      node.type === "SUBTRACT" ||
+      node.type === "DIVIDE"
+    ) {
+      return this.hasRadical(node.left) || this.hasRadical(node.right);
+    }
+    return false;
+  }
+
+  private expandRadicalProduct(factors: readonly TreeNode[]): TreeNode {
+    let terms: Term[] = [{ coeff: ONE, body: ONE }];
+
+    for (const factor of factors) {
+      const factorTerms = isAddOrSubtract(factor)
+        ? extractTerms(factor)
+        : [{ coeff: ONE, body: factor }];
+      const nextTerms: Term[] = [];
+
+      for (const a of terms) {
+        const aNode = this.multiply(a.coeff, a.body);
+        for (const b of factorTerms) {
+          const product = this.multiply(aNode, this.multiply(b.coeff, b.body));
+          nextTerms.push(...extractTerms(product));
+        }
+      }
+
+      terms = addTerms(nextTerms);
+    }
+
+    return this.buildSum(terms);
+  }
+
+  private rationalizeRadicalDenominator(
+    factor: TreeNode,
+  ): { conj: TreeNode; norm: TreeNode } | null {
+    if (!isAddOrSubtract(factor) || !this.hasRadical(factor)) return null;
+    const terms = extractTerms(factor);
+    if (terms.length !== 2) return null;
+
+    const u = this.multiply(terms[0]!.coeff, terms[0]!.body);
+    const v = this.multiply(terms[1]!.coeff, terms[1]!.body);
+    const norm = this.simplify(
+      new Subtract(
+        new Power(u, new Integer(2n)),
+        new Power(v, new Integer(2n)),
+      ),
+    );
+    if (isZero(norm) || this.hasRadical(norm)) return null;
+
+    const conj = this.simplify(new Subtract(u, v));
+    return { conj, norm };
+  }
+
   private tryDivideSymbolic(
     left: DefinedNode,
     right: DefinedNode,
@@ -646,6 +720,27 @@ export class Evaluator {
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
       const newDen = this.multiplyAll([den.coeff, normSq, ...restDen]);
       return this.simplify(new Divide(this.multiply(left, conj), newDen));
+    }
+
+    for (const factor of den.factors) {
+      const rationalized = this.rationalizeRadicalDenominator(factor);
+      if (rationalized) {
+        const { conj, norm } = rationalized;
+        const restDen = den.factors.filter((f) => f !== factor);
+        const newDen = this.multiplyAll([den.coeff, norm, ...restDen]);
+        return this.simplify(new Divide(this.multiply(left, conj), newDen));
+      }
+    }
+
+    if (
+      isAddOrSubtract(left) &&
+      (this.hasRadical(left) || this.hasRadical(right))
+    ) {
+      const terms = extractTerms(left).map((term) => {
+        const termNode = this.multiply(term.coeff, term.body);
+        return this.simplify(new Divide(termNode, right));
+      });
+      return this.buildSum(addTerms(terms.flatMap((t) => extractTerms(t))));
     }
 
     if (num.factors.length === 0) {
