@@ -67,10 +67,10 @@ export class Domain {
       }
     }
     if (node.type === "POWER") {
+      if (!this.isReal(node.left)) return false;
       if (
-        this.isReal(node.left) &&
-        (isEvenInteger(node.right) ||
-          (isEvenRoot(node.right) && !this.isNegative(node.left)))
+        isEvenInteger(node.right) ||
+        (isEvenRoot(node.right) && !this.isNegative(node.left))
       ) {
         return true;
       }
@@ -112,15 +112,11 @@ export class Domain {
   public isInteger(node: TreeNode): boolean {
     if (node.type === "INTEGER") return true;
     if (node.type === "DECIMAL") return node.exponent >= 0n;
-    if (
-      node.type === "FUNCTION" &&
-      node.args.length === 1 &&
-      (node.name === "floor" ||
-        node.name === "ceil" ||
-        ((node.name === "abs" || node.name === "factorial") &&
-          this.isInteger(node.args[0])))
-    ) {
-      return true;
+    if (node.type === "FUNCTION" && node.args.length === 1) {
+      if (node.name === "floor" || node.name === "ceil") return true;
+      if (node.name === "abs" || node.name === "factorial") {
+        return this.isInteger(node.args[0]);
+      }
     }
     if (isAddOrSubtract(node) || node.type === "MULTIPLY") {
       return this.isInteger(node.left) && this.isInteger(node.right);
