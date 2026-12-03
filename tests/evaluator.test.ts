@@ -89,6 +89,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("2(1+2)^3"))).toBe("54");
       expect(printNode(simplify("2(2)^2"))).toBe("8");
     });
+
+    it("handles order of exponentiation with factorial", () => {
+      expect(printNode(simplify("3!^3"))).toBe("216");
+      expect(printNode(simplify("3^3!"))).toBe("729");
+    });
   });
 
   it("handles unary operators with multiplication", () => {
@@ -601,6 +606,38 @@ describe("evaluate", () => {
       expectUndefined("sqrt(x)", {
         constants: new Map([["x", "negative"]]),
       }).toMatchInlineSnapshot(`"x^(1/2)"`);
+    });
+  });
+
+  describe("factorial", () => {
+    it("handles factorial of non-negative integers", () => {
+      expect(printNode(simplify("0!"))).toBe("1");
+      expect(printNode(simplify("1!"))).toBe("1");
+      expect(printNode(simplify("2!"))).toBe("2");
+      expect(printNode(simplify("3!"))).toBe("6");
+      expect(printNode(simplify("4!"))).toBe("24");
+      expect(printNode(simplify("5!"))).toBe("120");
+    });
+
+    it("handles factorial of negative integers", () => {
+      expectUndefined("(-1)!").toMatchInlineSnapshot(`"(-1)!"`);
+      expectUndefined("(-2)!").toMatchInlineSnapshot(`"(-2)!"`);
+      expectUndefined("(-3)!").toMatchInlineSnapshot(`"(-3)!"`);
+    });
+
+    it("handles negation of factorial", () => {
+      expect(printNode(simplify("-5!"))).toBe("-120");
+    });
+
+    it("handles factorial of large numbers", () => {
+      expect(printNode(simplify("4001!"))).toBe("4001!");
+      expect(printNode(simplify("5000!"))).toBe("5000!");
+    });
+
+    it("handles division of factorials of large numbers", () => {
+      expect(printNode(simplify("5000! / 4999!"))).toBe("5000");
+      expect(printNode(simplify("10001! / 9999!"))).toBe("100010000");
+      expect(printNode(simplify("5000! / 3"))).toBe("5000!/3");
     });
   });
 

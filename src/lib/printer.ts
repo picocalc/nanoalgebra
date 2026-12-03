@@ -153,8 +153,8 @@ function printNode(node: TreeNode): string {
       return node.name;
 
     case "FUNCTION": {
-      const arg = node.args[0];
       if (node.name === "factorial" && node.args.length === 1) {
+        const arg = node.args[0];
         const needsParens =
           getPrecedence(arg) < PRECEDENCE.FUNCTION || startsWithNegSign(arg);
         return needsParens ? `(${printNode(arg)})!` : `${printNode(arg)}!`;

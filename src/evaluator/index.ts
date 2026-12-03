@@ -2,6 +2,7 @@ import {
   isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
+  isFunction,
   isI,
   isNegativeNumber,
   isNegativeOne,
@@ -97,6 +98,9 @@ export class Evaluator {
         }
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
+        }
+        if (name === "factorial") {
+          return this.factorial(args[0]);
         }
         return simplified;
       }
@@ -263,6 +267,16 @@ export class Evaluator {
     return new FunctionCall("abs", [node]);
   }
 
+  private factorial(node: TreeNode): TreeNode {
+    const original = new FunctionCall("factorial", [node]);
+    const n = tryGetIntegerValue(node);
+    if (n === null || n > 4000n) return original;
+    if (n < 0n) return new Undefined(original);
+    let result = 1n;
+    for (let i = 2n; i <= n; i++) result *= i;
+    return new Integer(result);
+  }
+
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
     if (this.domain.isInteger(node)) return node;
     if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
@@ -341,11 +355,7 @@ export class Evaluator {
 
   private unpackBase(node: TreeNode) {
     const { base, exp } = getBaseAndExp(node);
-    const abs =
-      base.type === "FUNCTION" &&
-      base.name === "abs" &&
-      base.args.length === 1 &&
-      this.domain.isReal(base.args[0]);
+    const abs = isFunction(base, "abs") && this.domain.isReal(base.args[0]);
     return { base: abs ? base.args[0] : base, exp, abs };
   }
 
@@ -470,6 +480,28 @@ export class Evaluator {
         merged.push(this.packBase(a.base, totalAbs, true));
       }
       return merged;
+    }
+
+    if (
+      isDivide &&
+      isEqual(a.exp, b.exp) &&
+      isFunction(a.base, "factorial") &&
+      isFunction(b.base, "factorial")
+    ) {
+      const n = tryGetIntegerValue(a.base.args[0]);
+      const m = tryGetIntegerValue(b.base.args[0]);
+      if (n !== null && m !== null && n >= 0n && m >= 0n) {
+        const diff = n > m ? n - m : m - n;
+        if (diff <= 4000) {
+          const [low, high] = n > m ? [m, n] : [n, m];
+          let prod = 1n;
+          for (let i = low + 1n; i <= high; i++) {
+            prod *= i;
+          }
+          const exp = n > m ? a.exp : this.simplify(negate(a.exp));
+          return [this.power(new Integer(prod), exp)];
+        }
+      }
     }
 
     if (
@@ -664,7 +696,7 @@ export class Evaluator {
     right: DefinedNode,
     exp: bigint | null,
   ): TreeNode | null {
-    if (exp !== null && isI(left)) {
+    if (exp && isI(left)) {
       switch (exp & 3n) {
         case 0n:
           return ONE;

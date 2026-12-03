@@ -2,6 +2,7 @@ import { powBitLength } from "bigint.bitlength";
 
 import type {
   Add,
+  FunctionCall,
   NumericalNode,
   Subtract,
   SymbolNode,
@@ -47,6 +48,16 @@ export function isI(node: TreeNode): node is SymbolNode & { name: "i" } {
 
 export function isAddOrSubtract(node: TreeNode): node is Add | Subtract {
   return node.type === "ADD" || node.type === "SUBTRACT";
+}
+
+export function isFunction<Name extends string>(
+  node: TreeNode,
+  name: Name,
+  args = 1,
+): node is FunctionCall & { name: Name } {
+  return (
+    node.type === "FUNCTION" && node.name === name && node.args.length === args
+  );
 }
 
 export function tryGetIntegerValue(node: TreeNode): bigint | null {

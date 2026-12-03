@@ -108,6 +108,7 @@ describe("printNode and .toString()", () => {
     testPrint("5!").toMatchInlineSnapshot(`"5!"`);
     testPrint("-2!").toMatchInlineSnapshot(`"-2!"`);
     testPrint("(-2)!").toMatchInlineSnapshot(`"(-2)!"`);
+    testPrint("2(2!)").toMatchInlineSnapshot(`"2 * 2!"`);
   });
 
   it("handles undefined", () => {
