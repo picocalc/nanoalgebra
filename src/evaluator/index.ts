@@ -260,7 +260,7 @@ export class Evaluator {
           : this.multiply(prefix, this.abs(this.multiplyAll(unknown)));
       }
     }
-    if (isAddOrSubtract(node)) {
+    if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = this.toComplexParts(node);
       if (parts) return this.power(this.complexSquareSum(parts), HALF);
     }

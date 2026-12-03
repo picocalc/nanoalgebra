@@ -1069,6 +1069,7 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("abs(x)"))).toBe("abs(x)");
       expect(printNode(simplify("abs(-x)"))).toBe("abs(x)");
+      expect(printNode(simplify("abs(x + 1)"))).toBe("abs(x + 1)");
       expect(printNode(simplify("abs(x^2)"))).toBe("x^2");
       expect(printNode(simplify("abs(x^1e2)"))).toBe("x^100");
       expect(printNode(simplify("abs(2^x)"))).toBe("2^x");
@@ -1355,6 +1356,15 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(1 + i)", options))).toBe("2^(1/2)");
 
       expect(printNode(simplify("abs((1 + 2i)^2)", options))).toBe("5");
+
+      expect(
+        printNode(
+          simplify("abs(x + 1)", {
+            complex: true,
+            constants: new Map([["x", "real"]]),
+          }),
+        ),
+      ).toBe("abs(x + 1)");
     });
 
     it("handles sqrt function with abs function in complex domain", () => {
