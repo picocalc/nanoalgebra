@@ -585,6 +585,27 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(0.25)"))).toBe("0.5");
     });
 
+    it("handles multiplication of radicals by other terms", () => {
+      expect(printNode(simplify("sqrt(2) * (sqrt(2) + 1)"))).toBe(
+        "2 + 2^(1/2)",
+      );
+      expect(printNode(simplify("sqrt(2) * (sqrt(3) + sqrt(2))"))).toBe(
+        "1/2 * 2^(1/2)",
+      );
+    });
+
+    it("handles division of terms with  radicals", () => {
+      expect(printNode(simplify("(2 + sqrt(2))/2"))).toBe("2 + 2^(1/2)");
+      expect(printNode(simplify("sqrt(2) * (sqrt(3) + sqrt(2))"))).toBe(
+        "6^(1/2) + 2",
+      );
+    });
+
+    it("handles rationalisation of denominator", () => {
+      expect(printNode(simplify("1 / (sqrt(2) + 1)"))).toBe("2^(1/2) - 1");
+      expect(printNode(simplify("1 / (sqrt(2) - 1)"))).toBe("2^(1/2) + 1");
+    });
+
     it("handles exponentiation of negatives to a fractional power", () => {
       expectUndefined("sqrt(-1)").toMatchInlineSnapshot(`"(-1)^(1/2)"`);
       expectUndefined("sqrt(-1) * sqrt(-1)").toMatchInlineSnapshot(
