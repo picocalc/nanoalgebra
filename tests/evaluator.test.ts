@@ -1071,6 +1071,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(abs(pi))"))).toBe("pi");
       expect(printNode(simplify("abs(pi) * abs(pi)"))).toBe("pi^2");
 
+      expect(printNode(simplify("abs((-pi - e)^2)"))).toBe("(-pi - e)^2");
+      expect(printNode(simplify("abs((-pi - e)^3)"))).toBe("(pi + e)^3");
+
       expect(printNode(simplify("abs(x)"))).toBe("abs(x)");
       expect(printNode(simplify("abs(-x)"))).toBe("abs(x)");
       expect(printNode(simplify("abs(x + 1)"))).toBe("abs(x + 1)");
@@ -1104,6 +1107,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(x - pi)", negativeXoptions))).toBe(
         "-x + pi",
       );
+      expect(printNode(simplify("abs(x^2)", negativeXoptions))).toBe("x^2");
+      expect(printNode(simplify("abs(x^3)", negativeXoptions))).toBe("-x^3");
 
       expect(printNode(simplify("abs(a * b)"))).toBe("abs(a) * abs(b)");
 

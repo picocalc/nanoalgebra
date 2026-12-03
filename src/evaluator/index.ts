@@ -626,7 +626,7 @@ export class Evaluator {
 
     const iFactor = den.factors.find((f) => {
       const { base, exp } = getBaseAndExp(f);
-      return isI(base) && tryGetIntegerValue(exp) !== null;
+      return isI(base) && tryGetIntegerValue(exp);
     });
     if (iFactor) {
       const { base, exp } = getBaseAndExp(iFactor);
