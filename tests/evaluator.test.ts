@@ -1102,6 +1102,8 @@ describe("evaluate", () => {
       );
 
       expect(printNode(simplify("abs(a * b)"))).toBe("abs(a) * abs(b)");
+
+      expect(printNode(simplify("abs(5000!)"))).toBe("5000!");
     });
 
     it("handles sqrt function with abs function", () => {

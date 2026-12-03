@@ -59,7 +59,11 @@ export class Domain {
     if (this.of(node) === "positive") return true;
     if (node.type === "FUNCTION") {
       if (node.name === "abs") return true;
-      if (node.name === "floor" || node.name === "ceil") {
+      if (
+        node.name === "floor" ||
+        node.name === "ceil" ||
+        node.name === "factorial"
+      ) {
         return this.isPositive(node.args[0]);
       }
     }
