@@ -186,6 +186,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("0.3 * 7"))).toBe("2.1");
     });
 
+    it("handles multiplication of a decimal with a fraction", () => {
+      expect(printNode(simplify("2/3 * 2.5"))).toBe("5/3");
+      expect(printNode(simplify("0.2 * 5/7"))).toBe("1/7");
+    });
+
     it("handles division of decimals", () => {
       expect(printNode(simplify("0.25 / 2"))).toBe("1/8");
       expect(printNode(simplify("0.005 / 0.2"))).toBe("1/40");

@@ -86,16 +86,18 @@ export function evaluateNumericMultiply(
   right: NumericalNode,
 ): NumericalNode | null {
   if (left.type === "FRACTION" && right.type === "DECIMAL") {
-    return divideLargeDecimals(
+    const dec = divideLargeDecimals(
       new Decimal(left.numerator * right.whole, right.exponent),
       new Decimal(left.denominator, 0n),
     );
+    if (dec) return dec;
   }
   if (left.type === "DECIMAL" && right.type === "FRACTION") {
-    return divideLargeDecimals(
+    const dec = divideLargeDecimals(
       new Decimal(left.whole * right.numerator, left.exponent),
       new Decimal(right.denominator, 0n),
     );
+    if (dec) return dec;
   }
 
   return evaluateNumericPair(
