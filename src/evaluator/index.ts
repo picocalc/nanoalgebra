@@ -11,7 +11,7 @@ import {
   isZero,
   tryGetIntegerValue,
 } from "#lib/assertions";
-import { HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
+import { E, HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
@@ -93,15 +93,12 @@ export class Evaluator {
         }
         if (args.length !== 1) return simplified;
         if (name === "abs") return this.abs(args[0]);
-        if (name === "sqrt") {
-          return this.power(args[0], HALF);
-        }
+        if (name === "sqrt") return this.power(args[0], HALF);
+        if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
         }
-        if (name === "factorial") {
-          return this.factorial(args[0]);
-        }
+        if (name === "factorial") return this.factorial(args[0]);
         return simplified;
       }
 
