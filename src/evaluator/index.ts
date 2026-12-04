@@ -135,7 +135,7 @@ export class Evaluator {
           if (evaluated) return evaluated;
         }
         if (isZero(left)) {
-          return node.type === "ADD" ? right : this.simplify(negate(right));
+          return node.type === "ADD" ? right : negate(right);
         }
         if (isZero(right)) return left;
         return this.tryAddSubtractSymbolic(left, right, node.type);
@@ -263,12 +263,10 @@ export class Evaluator {
     if (this.domain.isInteger(node)) return node;
     if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
     if (node.type === "MULTIPLY" && isNegativeNumber(node.left)) {
-      return this.simplify(
-        negate(
-          new FunctionCall(op === "floor" ? "ceil" : "floor", [
-            this.multiply(negate(node.left), node.right),
-          ]),
-        ),
+      return negate(
+        new FunctionCall(op === "floor" ? "ceil" : "floor", [
+          this.multiply(negate(node.left), node.right),
+        ]),
       );
     }
     if (isAddOrSubtract(node)) {
@@ -480,7 +478,7 @@ export class Evaluator {
           for (let i = low + 1n; i <= high; i++) {
             prod *= i;
           }
-          const exp = n > m ? a.exp : this.simplify(negate(a.exp));
+          const exp = n > m ? a.exp : negate(a.exp);
           return [this.power(new Integer(prod), exp)];
         }
       }
@@ -765,7 +763,7 @@ export class Evaluator {
     });
     if (iFactor) {
       const { base, exp } = getBaseAndExp(iFactor);
-      const invI = this.power(base, this.simplify(negate(exp)));
+      const invI = this.power(base, negate(exp));
       const restDen = den.factors.filter((f) => f !== iFactor);
       const newDen = this.multiply(den.coeff, this.multiplyAll(restDen));
       return this.simplify(new Divide(this.multiply(left, invI), newDen));
@@ -776,7 +774,7 @@ export class Evaluator {
       : undefined;
     if (complexDenFactor) {
       const parts = this.toComplexParts(complexDenFactor)!;
-      const conj = this.buildComplex(parts.re, this.simplify(negate(parts.im)));
+      const conj = this.buildComplex(parts.re, negate(parts.im));
       const normSq = this.complexSquareSum(parts);
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
       const newDen = this.multiplyAll([den.coeff, normSq, ...restDen]);
@@ -812,7 +810,7 @@ export class Evaluator {
       if (!coeff) return null;
 
       const { base, exp } = getBaseAndExp(factor);
-      return this.multiply(coeff, this.power(base, this.simplify(negate(exp))));
+      return this.multiply(coeff, this.power(base, negate(exp)));
     }
 
     const { factors, remainingDen, changed } = this.combineFactors(

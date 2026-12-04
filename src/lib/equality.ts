@@ -45,7 +45,7 @@ function areOperandListsEqual(left: TreeNode[], right: TreeNode[]): boolean {
 
 function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
   return areOperandListsEqual(
-    flattenAdditive(left, false),
+    flattenAdditive(left),
     flattenAdditive(right, true),
   );
 }

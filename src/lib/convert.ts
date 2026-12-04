@@ -1,6 +1,11 @@
-import { isAbovePowThreshold, isNegativeNumber } from "./assertions";
+import { isAbovePowThreshold, isNegativeOne } from "./assertions";
 import { MINUS_ONE, ZERO } from "./constants";
-import type { DefinedNode, NumericalNode, TreeNode, Undefined } from "./nodes";
+import {
+  Undefined,
+  type DefinedNode,
+  type NumericalNode,
+  type TreeNode,
+} from "./nodes";
 import { Decimal, Fraction, Integer, Multiply } from "./nodes";
 
 export function negate(node: NumericalNode): NumericalNode;
@@ -13,12 +18,9 @@ export function negate(node: TreeNode) {
   if (node.type === "DECIMAL") return new Decimal(-node.whole, node.exponent);
   if (node.type === "FRACTION")
     return new Fraction(-node.numerator, node.denominator);
-  if (
-    node.type === "MULTIPLY" &&
-    isNegativeNumber(node.left) &&
-    node.left.type !== "UNDEFINED"
-  ) {
-    return new Multiply(negate(node.left), node.right);
+  if (node.type === "MULTIPLY") {
+    if (node.right.type === "UNDEFINED") return node;
+    if (isNegativeOne(node.left)) return node.right;
   }
   return new Multiply(MINUS_ONE, node);
 }
