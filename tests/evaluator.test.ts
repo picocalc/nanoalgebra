@@ -11,10 +11,10 @@ function expectUndefined(
 ) {
   const simplified = simplify(expression, options);
   expect(simplified.toString()).toBe("undefined");
-  const printed = printNode(simplified);
+  const printed = printNode(simplified, true);
   const doubleSimplified = simplify(printed, options);
   expect(doubleSimplified.toString()).toBe("undefined");
-  expect(printNode(doubleSimplified)).toBe(printed);
+  expect(printNode(doubleSimplified, true)).toBe(printed);
   return expect(printed);
 }
 
