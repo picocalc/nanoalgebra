@@ -1,5 +1,5 @@
 import { isZero } from "#lib/assertions";
-import { isEqual } from "#lib/equality";
+import { isEqual, isNegateEqual } from "#lib/equality";
 
 import type { Term } from "./ast";
 import { extractFactors } from "./ast";
@@ -15,8 +15,15 @@ export function addTerms(terms: Term[]): Term[] {
     for (let i = 0; i < output.length; i++) {
       const existing = output[i]!;
 
-      if (isEqual(existing.body, term.body)) {
-        const merged = evaluateNumericBinary(existing.coeff, term.coeff, "ADD");
+      const sameBody = isEqual(existing.body, term.body);
+      const negBody = !sameBody && isNegateEqual(existing.body, term.body);
+
+      if (sameBody || negBody) {
+        const merged = evaluateNumericBinary(
+          existing.coeff,
+          term.coeff,
+          sameBody ? "ADD" : "SUBTRACT",
+        );
         if (!merged) continue;
         if (isZero(merged)) output.splice(i, 1);
         else existing.coeff = merged;

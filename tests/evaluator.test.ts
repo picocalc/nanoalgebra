@@ -980,6 +980,7 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("(e + pi) / (e + pi)"))).toBe("1");
       expect(printNode(simplify("(pi - e) / (-e + pi)"))).toBe("1");
+      expect(printNode(simplify("(pi - e) / (e - pi)"))).toBe("-1");
 
       expect(printNode(simplify("(pi + 1) / (pi + 1)"))).toBe("1");
       expect(printNode(simplify("(pi + 1.5) / (pi + 1.5)"))).toBe("1");
@@ -1062,6 +1063,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("0^x * 0^-x", { complex: true }))).not.toBe(
         "1",
       );
+    });
+
+    it("handles division with subtraction", () => {
+      expect(printNode(simplify("(a - b) / (b - a)"))).toBe("-1");
     });
 
     it("handles division with multiplications", () => {
@@ -1167,6 +1172,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(a - b) + abs(b - a)"))).toBe(
         "2abs(a - b)",
       );
+      expect(printNode(simplify("abs(a - b) / abs(b - a)"))).toBe("1");
 
       expect(printNode(simplify("abs(5000!)"))).toBe("5000!");
     });
@@ -1235,6 +1241,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("floor(2x) + ceil(-2x)"))).toBe("0");
       expect(printNode(simplify("floor(-2x) + ceil(2x)"))).toBe("0");
 
+      expect(printNode(simplify("floor(a - b) + ceil(b - a)"))).toBe("0");
+      expect(printNode(simplify("floor(a - b) / ceil(b - a)"))).toBe("-1");
+
       expect(printNode(simplify("floor(5000!)"))).toBe("5000!");
       expect(printNode(simplify("ceil(5000!)"))).toBe("5000!");
     });
@@ -1268,6 +1277,10 @@ describe("evaluate", () => {
 
   describe("complex domain", () => {
     const options = { complex: true };
+    const realXOptions = {
+      complex: true,
+      constants: new Map([["x", "real" as const]]),
+    };
 
     it("handles i", () => {
       expect(printNode(simplify("i", options))).toBe("i");
@@ -1370,14 +1383,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(-4)", options))).toBe("2i");
       expect(printNode(simplify("sqrt(-16)", options))).toBe("4i");
 
-      expect(
-        printNode(
-          simplify("sqrt(x^2)", {
-            complex: true,
-            constants: new Map([["x", "real"]]),
-          }),
-        ),
-      ).toBe("abs(x)");
+      expect(printNode(simplify("sqrt(x^2)", realXOptions))).toBe("abs(x)");
       expect(
         printNode(
           simplify("sqrt(x^2)", {
@@ -1437,26 +1443,16 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("abs((1 + 2i)^2)", options))).toBe("5");
 
-      expect(
-        printNode(
-          simplify("abs(x + 1)", {
-            complex: true,
-            constants: new Map([["x", "real"]]),
-          }),
-        ),
-      ).toBe("abs(x + 1)");
+      expect(printNode(simplify("abs(x + 1)", realXOptions))).toBe(
+        "abs(x + 1)",
+      );
+
+      expect(printNode(simplify("abs(a - b) / abs(b - a)", options))).toBe("1");
     });
 
     it("handles sqrt function with abs function in complex domain", () => {
       expect(printNode(simplify("abs(sqrt(z))", options))).not.toBe("z^(1/2)");
-      expect(
-        printNode(
-          simplify("abs(sqrt(x))", {
-            complex: true,
-            constants: new Map([["x", "real"]]),
-          }),
-        ),
-      ).toBe("x^(1/2)");
+      expect(printNode(simplify("abs(sqrt(x))", realXOptions))).toBe("x^(1/2)");
     });
   });
 });

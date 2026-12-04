@@ -43,7 +43,7 @@ function areOperandListsEqual(left: TreeNode[], right: TreeNode[]): boolean {
   });
 }
 
-function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
+export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
   if (
     left.type === "FUNCTION" &&
     right.type === "FUNCTION" &&

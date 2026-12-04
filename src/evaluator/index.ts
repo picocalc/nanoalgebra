@@ -13,7 +13,7 @@ import {
 } from "#lib/assertions";
 import { HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
-import { isEqual } from "#lib/equality";
+import { isEqual, isNegateEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, NumericalNode, TreeNode } from "#lib/nodes";
 import {
   Add,
@@ -394,12 +394,21 @@ export class Evaluator {
     const a = this.unpackBase(leftFactor);
     const b = this.unpackBase(rightFactor);
 
-    if (isEqual(a.base, b.base)) {
+    const sameBase = isEqual(a.base, b.base);
+    const negBase = !sameBase && isNegateEqual(a.base, b.base);
+
+    if (sameBase || negBase) {
       if (!isDivide && this.isComplexSum(a.base)) return null;
 
       const bExp = isDivide ? negate(b.exp) : b.exp;
 
       if (a.abs === b.abs) {
+        let negateResult = false;
+        if (negBase && !a.abs) {
+          const bIntExp = tryGetIntegerValue(b.exp);
+          if (bIntExp === null) return null;
+          negateResult = (bIntExp & 1n) !== 0n;
+        }
         if (
           !a.abs &&
           (isZero(a.base) ||
@@ -410,7 +419,7 @@ export class Evaluator {
           return null;
         }
         const totalExp = this.simplify(new Add(a.exp, bExp));
-        if (isZero(totalExp)) return [];
+        if (isZero(totalExp)) return negateResult ? [MINUS_ONE] : [];
         if (
           !a.abs &&
           this.domain.losesEvenRoot(a.base, totalExp, a.exp, b.exp)
@@ -429,11 +438,13 @@ export class Evaluator {
           const rootDenom = lcm(f1.denominator, f2.denominator);
           const outerExp = (fTotal.numerator * rootDenom) / fTotal.denominator;
           const rootNode = this.power(a.base, new Fraction(1n, rootDenom));
-          return [new Power(rootNode, new Integer(outerExp))];
+          const res = new Power(rootNode, new Integer(outerExp));
+          return negateResult ? [MINUS_ONE, res] : [res];
         }
         const packed = this.packBase(a.base, totalExp, a.abs);
         if (
           !isDivide &&
+          !negateResult &&
           packed.type === "MULTIPLY" &&
           ((isEqual(packed.left, leftFactor) &&
             isEqual(packed.right, rightFactor)) ||
@@ -442,14 +453,14 @@ export class Evaluator {
         ) {
           return null;
         }
-        return [packed];
+        return negateResult ? [MINUS_ONE, packed] : [packed];
       }
 
       const [uExp, absExp] = a.abs ? [bExp, a.exp] : [a.exp, bExp];
       const n = tryGetIntegerValue(uExp);
       const rem = n !== null ? n % 2n : 0n;
       const even = n !== null ? n - rem : 0n;
-      if (even === 0n) return null;
+      if (even === 0n || (negBase && rem !== 0n)) return null;
 
       const totalAbs = this.simplify(new Add(new Integer(even), absExp));
       const merged: TreeNode[] = [];
