@@ -14,7 +14,7 @@ import {
 import { HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
-import type { DefinedNode, Modulo, NumericalNode, TreeNode } from "#lib/nodes";
+import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
 import {
   Add,
   Divide,
@@ -47,6 +47,7 @@ import {
   evaluateNumericPower,
   evaluatePowerMod,
 } from "./numeric";
+import { parseQuadraticSurd } from "./surds";
 
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
@@ -420,13 +421,6 @@ export class Evaluator {
           !a.abs &&
           this.domain.losesEvenRoot(a.base, totalExp, a.exp, b.exp)
         ) {
-          if (
-            !isNumerical(a.exp) ||
-            !isNumerical(b.exp) ||
-            !isNumerical(totalExp)
-          ) {
-            return null;
-          }
           const f1 = tryToFraction(a.exp);
           const f2 = tryToFraction(b.exp);
           const fTotal = tryToFraction(totalExp);
@@ -442,10 +436,8 @@ export class Evaluator {
           !isDivide &&
           !negateResult &&
           packed.type === "MULTIPLY" &&
-          ((isEqual(packed.left, leftFactor) &&
-            isEqual(packed.right, rightFactor)) ||
-            (isEqual(packed.left, rightFactor) &&
-              isEqual(packed.right, leftFactor)))
+          isEqual(packed.left, leftFactor) &&
+          isEqual(packed.right, rightFactor)
         ) {
           return null;
         }
@@ -627,7 +619,7 @@ export class Evaluator {
   }
 
   private hasRadical(node: TreeNode): boolean {
-    if (node.type === "POWER" && isNumerical(node.right)) {
+    if (node.type === "POWER") {
       const exp = tryToFraction(node.right);
       if (exp !== null && exp.denominator !== 1n) return true;
       return this.hasRadical(node.left) || this.hasRadical(node.right);
@@ -685,34 +677,9 @@ export class Evaluator {
   }
 
   private tryDenestQuadraticSurd(node: Add | Subtract): TreeNode | null {
-    const terms = extractTerms(node);
-    if (terms.length !== 2) return null;
-
-    let a: NumericalNode | null = null;
-    let b: NumericalNode | null = null;
-    let c: NumericalNode | null = null;
-
-    for (const term of terms) {
-      if (!isNumerical(term.coeff)) return null;
-
-      if (isOne(term.body)) {
-        a = term.coeff;
-        continue;
-      }
-
-      const { coeff, factors } = extractFactors(term.body);
-      if (!isNumerical(coeff) || factors.length !== 1) return null;
-
-      const { base, exp } = getBaseAndExp(factors[0]!);
-      if (!isEqual(exp, HALF) || !isNumerical(base) || isNegativeNumber(base)) {
-        return null;
-      }
-
-      b = evaluateNumericMultiply(term.coeff, coeff);
-      c = base;
-    }
-
-    if (!a || !b || !c) return null;
+    const parsed = parseQuadraticSurd(node);
+    if (!parsed) return null;
+    const { a, b, c } = parsed;
 
     if (isNegativeNumber(a)) {
       if (!this.domain.complex) return new Undefined(new Power(node, HALF));
@@ -925,7 +892,7 @@ export class Evaluator {
       }
     }
 
-    if (isAddOrSubtract(left) && isNumerical(right)) {
+    if (isAddOrSubtract(left)) {
       const frac = tryToFraction(right);
       if (frac?.denominator === 2n) {
         const denested = this.tryDenestQuadraticSurd(left);

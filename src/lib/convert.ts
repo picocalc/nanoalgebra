@@ -1,4 +1,4 @@
-import { isAbovePowThreshold, isNegativeOne } from "./assertions";
+import { isAbovePowThreshold, isNegativeOne, isNumerical } from "./assertions";
 import { MINUS_ONE, ZERO } from "./constants";
 import {
   Undefined,
@@ -25,7 +25,8 @@ export function negate(node: TreeNode) {
   return new Multiply(MINUS_ONE, node);
 }
 
-export function tryToFraction(node: NumericalNode): Fraction | null {
+export function tryToFraction(node: TreeNode): Fraction | null {
+  if (!isNumerical(node)) return null;
   if (node.type === "FRACTION") return node;
   if (node.type === "INTEGER") return new Fraction(node.value, 1n);
   if (node.whole && isAbovePowThreshold(10n, node.exponent)) return null;
