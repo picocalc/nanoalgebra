@@ -1,7 +1,8 @@
 import { isZero } from "#lib/assertions";
 import { isEqual } from "#lib/equality";
 
-import { extractFactors, type Term } from "./ast";
+import type { Term } from "./ast";
+import { extractFactors } from "./ast";
 import { evaluateNumericBinary, evaluateNumericMultiply } from "./numeric";
 
 export function addTerms(terms: Term[]): Term[] {

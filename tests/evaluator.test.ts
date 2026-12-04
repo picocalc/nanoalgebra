@@ -1251,6 +1251,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("floor(2^abs(floor(x)))"))).toBe(
         "2^abs(floor(x))",
       );
+
+      expect(printNode(simplify("abs(floor(a - b)) - abs(ceil(b - a))"))).toBe(
+        "0",
+      );
     });
 
     it("handles functions", () => {

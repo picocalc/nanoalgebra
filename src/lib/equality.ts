@@ -44,6 +44,16 @@ function areOperandListsEqual(left: TreeNode[], right: TreeNode[]): boolean {
 }
 
 function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
+  if (
+    left.type === "FUNCTION" &&
+    right.type === "FUNCTION" &&
+    left.args.length === 1 &&
+    right.args.length === 1 &&
+    ((left.name === "floor" && right.name === "ceil") ||
+      (left.name === "ceil" && right.name === "floor"))
+  ) {
+    return isNegateEqual(left.args[0], right.args[0]);
+  }
   return areOperandListsEqual(
     flattenAdditive(left),
     flattenAdditive(right, true),
