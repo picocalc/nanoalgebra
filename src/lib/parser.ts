@@ -31,10 +31,20 @@ export interface ParserOptions {
 
 export const functions: ReadonlySet<string> = new Set([
   "abs",
+  "cbrt",
   "ceil",
+  "conj",
+  "cos",
+  "exp",
   "factorial",
   "floor",
+  "im",
+  "ln",
+  "log",
+  "re",
+  "sin",
   "sqrt",
+  "tan",
 ]);
 
 export class Parser {
