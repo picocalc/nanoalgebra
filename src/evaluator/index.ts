@@ -1,5 +1,6 @@
 import {
   isAddOrSubtract,
+  isE,
   isEvenInteger,
   isEvenRoot,
   isFunction,
@@ -91,7 +92,13 @@ export class Evaluator {
         if (args.some((arg) => arg.type === "UNDEFINED")) {
           return new Undefined(simplified);
         }
+        if (name === "log" && args.length === 2) {
+          return this.simplify(
+            new Divide(this.log(args[0]), this.log(args[1]!)),
+          );
+        }
         if (args.length !== 1) return simplified;
+        if (name === "ln" || name === "log") return this.log(args[0]);
         if (name === "abs") return this.abs(args[0]);
         if (name === "sqrt") return this.power(args[0], HALF);
         if (name === "exp") return this.power(E, args[0]);
@@ -251,6 +258,16 @@ export class Evaluator {
     let result = 1n;
     for (let i = 2n; i <= n; i++) result *= i;
     return new Integer(result);
+  }
+
+  private log(node: TreeNode): TreeNode {
+    const original = new FunctionCall("log", [node]);
+    if (isZero(node) || (this.domain.isNegative(node) && !this.domain.complex))
+      return new Undefined(original);
+    if (isOne(node)) return ZERO;
+    if (isE(node)) return ONE;
+    if (node.type === "POWER" && isE(node.left)) return node.right;
+    return original;
   }
 
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {

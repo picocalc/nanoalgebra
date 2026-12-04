@@ -1281,16 +1281,16 @@ describe("evaluate", () => {
       expect(printNode(simplify("ln(e)"))).toBe("1");
       expect(printNode(simplify("ln(e^2)"))).toBe("2");
 
-      expect(printNode(simplify("ln(2)"))).toBe("ln(2)");
+      expect(printNode(simplify("ln(2)"))).toBe("log(2)");
 
       expect(printNode(simplify("log(1)"))).toBe("0");
       expect(printNode(simplify("log(e)"))).toBe("1");
       expect(printNode(simplify("log(e^2)"))).toBe("2");
 
-      expect(printNode(simplify("log(2)"))).toBe("ln(2)");
+      expect(printNode(simplify("log(2)"))).toBe("log(2)");
 
-      expectUndefined("ln(0)").toMatchInlineSnapshot();
-      expectUndefined("ln(-1)").toMatchInlineSnapshot();
+      expectUndefined("ln(0)").toMatchInlineSnapshot(`"log(0)"`);
+      expectUndefined("ln(-1)").toMatchInlineSnapshot(`"log(-1)"`);
 
       expect(printNode(simplify("ln(exp(0))"))).toBe("0");
       expect(printNode(simplify("ln(exp(1))"))).toBe("1");
