@@ -1272,6 +1272,30 @@ describe("evaluate", () => {
       );
     });
 
+    it("handles ln, log and exp functions", () => {
+      expect(printNode(simplify("exp(0)"))).toBe("1");
+      expect(printNode(simplify("exp(1)"))).toBe("e");
+      expect(printNode(simplify("exp(2)"))).toBe("e^2");
+
+      expect(printNode(simplify("ln(1)"))).toBe("0");
+      expect(printNode(simplify("ln(e)"))).toBe("1");
+      expect(printNode(simplify("ln(e^2)"))).toBe("2");
+
+      expect(printNode(simplify("log(1)"))).toBe("0");
+      expect(printNode(simplify("log(e)"))).toBe("1");
+      expect(printNode(simplify("log(e^2)"))).toBe("2");
+
+      expectUndefined("ln(0)").toMatchInlineSnapshot();
+
+      expect(printNode(simplify("ln(exp(0))"))).toBe("0");
+      expect(printNode(simplify("ln(exp(1))"))).toBe("1");
+      expect(printNode(simplify("ln(exp(2))"))).toBe("2");
+
+      expect(printNode(simplify("exp(ln(1))"))).toBe("1");
+      expect(printNode(simplify("exp(ln(2))"))).toBe("2");
+      expect(printNode(simplify("exp(ln(3))"))).toBe("3");
+    });
+
     it("handles functions", () => {
       const functions = new Set(["fn"]);
       expect(printNode(simplify("fn(1 + 1)", { functions }))).toBe("fn(2)");
