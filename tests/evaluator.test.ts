@@ -600,6 +600,11 @@ describe("evaluate", () => {
       expect(
         printNode(simplify("(sqrt(7) - sqrt(5)) * (sqrt(7) + sqrt(5))")),
       ).toBe("2");
+      expect(
+        printNode(
+          simplify("(sqrt(2) + sqrt(3) + 1) * (sqrt(2) + sqrt(3) + 1)"),
+        ),
+      ).toBe("6 + 2 * 6^(1/2) + 2 * 2^(1/2) + 2 * 3^(1/2)");
     });
 
     it("handles division of radical expression", () => {
