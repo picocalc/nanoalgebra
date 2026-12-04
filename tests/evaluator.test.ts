@@ -627,6 +627,16 @@ describe("evaluate", () => {
       );
     });
 
+    it("handles denesting surds", () => {
+      expect(printNode(simplify("sqrt(3 + 2sqrt(2))"))).toBe("2^(1/2) + 1");
+      expect(printNode(simplify("sqrt(5 + 2sqrt(6))"))).toBe(
+        "3^(1/2) + 2^(1/2)",
+      );
+      expectUndefined("sqrt(-3 + 2sqrt(2))").toMatchInlineSnapshot(
+        `"(-3 + 2 * 2^(1/2))^(1/2)"`,
+      );
+    });
+
     it("handles exponentiation of negatives to a fractional power", () => {
       expectUndefined("sqrt(-1)").toMatchInlineSnapshot(`"(-1)^(1/2)"`);
       expectUndefined("sqrt(-1) * sqrt(-1)").toMatchInlineSnapshot(
@@ -1376,6 +1386,10 @@ describe("evaluate", () => {
           }),
         ),
       ).toBe("-x");
+
+      expect(printNode(simplify("sqrt(2sqrt(2) - 3)", options))).toBe(
+        "2^(1/2) * i - i",
+      );
     });
 
     it("handles abs function in complex domain", () => {
