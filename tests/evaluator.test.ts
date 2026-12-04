@@ -1163,6 +1163,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(x^3)", negativeXoptions))).toBe("-x^3");
 
       expect(printNode(simplify("abs(a * b)"))).toBe("abs(a) * abs(b)");
+      expect(printNode(simplify("abs(a - b) - abs(b - a)"))).toBe("0");
+      expect(printNode(simplify("abs(a - b) + abs(b - a)"))).toBe(
+        "2abs(a - b)",
+      );
 
       expect(printNode(simplify("abs(5000!)"))).toBe("5000!");
     });
