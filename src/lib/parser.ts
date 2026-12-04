@@ -31,6 +31,7 @@ export interface ParserOptions {
 
 export const functions: ReadonlySet<string> = new Set([
   "abs",
+  "arg",
   "cbrt",
   "ceil",
   "conj",
