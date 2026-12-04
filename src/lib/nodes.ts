@@ -166,8 +166,8 @@ export class Power extends BaseNode<"POWER"> {
   }
 }
 
-export class SymbolNode extends BaseNode<"SYMBOL"> {
-  constructor(readonly name: string) {
+export class SymbolNode<N extends string = string> extends BaseNode<"SYMBOL"> {
+  constructor(readonly name: N) {
     super("SYMBOL");
   }
 

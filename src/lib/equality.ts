@@ -43,6 +43,23 @@ function areOperandListsEqual(left: TreeNode[], right: TreeNode[]): boolean {
   });
 }
 
+export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
+  if (
+    left.type === "FUNCTION" &&
+    right.type === "FUNCTION" &&
+    left.args.length === 1 &&
+    right.args.length === 1 &&
+    ((left.name === "floor" && right.name === "ceil") ||
+      (left.name === "ceil" && right.name === "floor"))
+  ) {
+    return isNegateEqual(left.args[0], right.args[0]);
+  }
+  return areOperandListsEqual(
+    flattenAdditive(left),
+    flattenAdditive(right, true),
+  );
+}
+
 export function isEqual(left: TreeNode, right: TreeNode): boolean {
   if (left.type === "SYMBOL" && right.type === "SYMBOL") {
     return left.name === right.name;
@@ -69,10 +86,16 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
     return areOperandListsEqual(flattenAdditive(left), flattenAdditive(right));
   }
   if (left.type === "FUNCTION" && right.type === "FUNCTION") {
-    return (
-      left.name === right.name &&
-      left.args.length === right.args.length &&
-      left.args.every((val, i) => right.args[i] && isEqual(val, right.args[i]))
+    if (left.name !== right.name || left.args.length !== right.args.length) {
+      return false;
+    }
+    if (left.name === "abs" && left.args.length === 1) {
+      const [l] = left.args;
+      const [r] = right.args;
+      return isEqual(l, r) || isNegateEqual(l, r);
+    }
+    return left.args.every(
+      (val, i) => right.args[i] && isEqual(val, right.args[i]),
     );
   }
   return false;

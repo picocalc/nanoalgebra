@@ -42,7 +42,7 @@ export function isNumerical(node: TreeNode): node is NumericalNode {
   );
 }
 
-export function isI(node: TreeNode): node is SymbolNode & { name: "i" } {
+export function isI(node: TreeNode): node is SymbolNode<"i"> {
   return node.type === "SYMBOL" && node.name === "i";
 }
 
