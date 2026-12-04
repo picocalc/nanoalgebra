@@ -817,7 +817,7 @@ export class Evaluator {
       if (!coeff) return null;
 
       const { base, exp } = getBaseAndExp(factor);
-      return this.multiply(coeff, this.power(base, negate(exp)));
+      return this.multiply(coeff, this.power(base, this.simplify(negate(exp))));
     }
 
     const { factors, remainingDen, changed } = this.combineFactors(

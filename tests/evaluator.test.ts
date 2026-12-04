@@ -1074,8 +1074,13 @@ describe("evaluate", () => {
       expect(printNode(simplify("2^x / 3^x"))).toBe("(2/3)^x");
     });
 
-    it("handles addition with multiplications", () => {
+    it("handles addition and subtraction with multiplications", () => {
       expect(printNode(simplify("1 + a * b * c"))).toBe("1 + a * b * c");
+      expect(printNode(simplify("1 - a * b * c"))).toBe("1 - a * b * c");
+    });
+
+    it("handles addition and subtraction with exponentiation", () => {
+      expect(printNode(simplify("1 / e^(a + b)"))).toBe("e^(-a - b)");
     });
   });
 
