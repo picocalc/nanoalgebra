@@ -134,10 +134,6 @@ export class Evaluator {
           const evaluated = evaluateNumericBinary(left, right, node.type);
           if (evaluated) return evaluated;
         }
-        if (isZero(left)) {
-          return node.type === "ADD" ? right : negate(right);
-        }
-        if (isZero(right)) return left;
         return this.tryAddSubtractSymbolic(left, right, node.type);
       }
 

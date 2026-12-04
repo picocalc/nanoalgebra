@@ -820,6 +820,7 @@ describe("evaluate", () => {
       );
 
       expect(printNode(simplify("-(-pi - 1)"))).toBe("pi + 1");
+      expect(printNode(simplify("0 - (-pi - 1)"))).toBe("pi + 1");
 
       expect(printNode(simplify("1 + 2pi * e"))).toBe("1 + 2pi * e");
     });
