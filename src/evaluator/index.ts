@@ -252,11 +252,7 @@ export class Evaluator {
           coeff,
           ...factors.filter((f) => f !== fn),
         ]);
-        const newExp =
-          expDen && !hasBaseLog
-            ? this.simplify(new Divide(rest, expDen))
-            : rest;
-        return this.power(fn.arg, newExp);
+        return this.power(fn.arg, rest);
       }
     }
     const exp = tryGetIntegerValue(right);
@@ -274,6 +270,11 @@ export class Evaluator {
     if (node.type === "MULTIPLY") {
       const { coeff, factors } = extractFactors(node);
       return this.multiplyAll([coeff, ...factors].map((f) => this.abs(f)));
+    }
+    if (node.type === "DIVIDE") {
+      return this.simplify(
+        new Divide(this.abs(node.left), this.abs(node.right)),
+      );
     }
     if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = this.toComplexParts(node);
