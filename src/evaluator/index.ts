@@ -193,7 +193,11 @@ export class Evaluator {
       return new Undefined(original);
     }
     const unpacked = this.unpackBase(left);
-    if (unpacked.abs && isOne(unpacked.exp) && isEvenInteger(right)) {
+    if (
+      unpacked.abs &&
+      isOne(unpacked.exp) &&
+      this.domain.isEvenInteger(right)
+    ) {
       return this.power(unpacked.base, right);
     }
     if (isOne(right)) return left;

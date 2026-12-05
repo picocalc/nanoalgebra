@@ -132,6 +132,14 @@ export class Domain {
     return false;
   }
 
+  public isEvenInteger(node: TreeNode): boolean {
+    if (isEvenInteger(node)) return true;
+    if (node.type === "MULTIPLY") {
+      return this.isEvenInteger(node.left) && this.isInteger(node.right);
+    }
+    return false;
+  }
+
   public losesEvenRoot(
     base: TreeNode,
     newExp: TreeNode,
