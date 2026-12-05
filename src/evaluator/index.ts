@@ -275,7 +275,7 @@ export class Evaluator {
     if (
       node.type === "POWER" &&
       isE(node.left) &&
-      (!this.domain.complex || this.domain.isPositive(node.right))
+      this.domain.isReal(node.right)
     )
       return node.right;
     return original;

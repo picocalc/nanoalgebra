@@ -1296,6 +1296,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("ln(exp(1))"))).toBe("1");
       expect(printNode(simplify("ln(exp(2))"))).toBe("2");
 
+      expect(printNode(simplify("ln(exp(-1))"))).toBe("-1");
+      expect(printNode(simplify("ln(exp(-2))"))).toBe("-2");
+
       expect(printNode(simplify("exp(ln(1))"))).toBe("1");
       expect(printNode(simplify("exp(ln(2))"))).toBe("2");
       expect(printNode(simplify("exp(ln(3))"))).toBe("3");
@@ -1500,6 +1503,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("ln(exp(z))", options))).toBe("log(e^z)");
 
       expect(printNode(simplify("ln(exp(abs(z)))", options))).toBe("abs(z)");
+
+      expect(printNode(simplify("ln(exp(-1))", options))).toBe("-1");
+      expect(printNode(simplify("ln(exp(-2))", options))).toBe("-2");
     });
   });
 });
