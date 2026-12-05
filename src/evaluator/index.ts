@@ -1,5 +1,6 @@
 import {
   isAddOrSubtract,
+  isE,
   isEvenInteger,
   isEvenRoot,
   isFunction,
@@ -11,7 +12,7 @@ import {
   isZero,
   tryGetIntegerValue,
 } from "#lib/assertions";
-import { HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
+import { E, HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
@@ -38,6 +39,7 @@ import {
 } from "./ast";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
+import { tryRationalLog } from "./log";
 import {
   evaluateNumericBinary,
   evaluateNumericDivide,
@@ -91,17 +93,20 @@ export class Evaluator {
         if (args.some((arg) => arg.type === "UNDEFINED")) {
           return new Undefined(simplified);
         }
-        if (args.length !== 1) return simplified;
-        if (name === "abs") return this.abs(args[0]);
-        if (name === "sqrt") {
-          return this.power(args[0], HALF);
+        if (name === "log" && args.length === 2) {
+          return this.simplify(
+            new Divide(this.log(args[0]), this.log(args[1]!)),
+          );
         }
+        if (args.length !== 1) return simplified;
+        if (name === "ln" || name === "log") return this.log(args[0]);
+        if (name === "abs") return this.abs(args[0]);
+        if (name === "sqrt") return this.power(args[0], HALF);
+        if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
         }
-        if (name === "factorial") {
-          return this.factorial(args[0]);
-        }
+        if (name === "factorial") return this.factorial(args[0]);
         return simplified;
       }
 
@@ -189,7 +194,11 @@ export class Evaluator {
       return new Undefined(original);
     }
     const unpacked = this.unpackBase(left);
-    if (unpacked.abs && isOne(unpacked.exp) && isEvenInteger(right)) {
+    if (
+      unpacked.abs &&
+      isOne(unpacked.exp) &&
+      this.domain.isEvenInteger(right)
+    ) {
       return this.power(unpacked.base, right);
     }
     if (isOne(right)) return left;
@@ -223,6 +232,23 @@ export class Evaluator {
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
+    if (
+      isE(left) &&
+      isFunction(right, "log") &&
+      (this.domain.complex || this.domain.isPositive(right.arg))
+    )
+      return right.arg;
+    if (
+      right.type === "DIVIDE" &&
+      isFunction(right.left, "log") &&
+      isFunction(right.right, "log") &&
+      isEqual(left, right.right.arg) &&
+      (this.domain.complex ||
+        (this.domain.isPositive(left) &&
+          this.domain.isPositive(right.left.arg)))
+    ) {
+      return right.left.arg;
+    }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
   }
@@ -254,6 +280,21 @@ export class Evaluator {
     let result = 1n;
     for (let i = 2n; i <= n; i++) result *= i;
     return new Integer(result);
+  }
+
+  private log(node: TreeNode): TreeNode {
+    const original = new FunctionCall("log", [node]);
+    if (isZero(node) || (this.domain.isNegative(node) && !this.domain.complex))
+      return new Undefined(original);
+    if (isOne(node)) return ZERO;
+    if (isE(node)) return ONE;
+    if (node.type === "POWER") {
+      if (this.domain.isPositive(node.left) && this.domain.isReal(node.right))
+        return this.multiply(node.right, this.log(node.left));
+      if (this.domain.isReal(node.left) && isEvenInteger(node.right))
+        return this.multiply(node.right, this.log(this.abs(node.left)));
+    }
+    return original;
   }
 
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
@@ -332,8 +373,8 @@ export class Evaluator {
 
   private unpackBase(node: TreeNode) {
     const { base, exp } = getBaseAndExp(node);
-    const abs = isFunction(base, "abs") && this.domain.isReal(base.args[0]);
-    return { base: abs ? base.args[0] : base, exp, abs };
+    const abs = isFunction(base, "abs") && this.domain.isReal(base.arg);
+    return { base: abs ? base.arg : base, exp, abs };
   }
 
   private packBase(base: TreeNode, exp: TreeNode, abs: boolean): TreeNode {
@@ -467,8 +508,8 @@ export class Evaluator {
       isFunction(a.base, "factorial") &&
       isFunction(b.base, "factorial")
     ) {
-      const n = tryGetIntegerValue(a.base.args[0]);
-      const m = tryGetIntegerValue(b.base.args[0]);
+      const n = tryGetIntegerValue(a.base.arg);
+      const m = tryGetIntegerValue(b.base.arg);
       if (n !== null && m !== null && n >= 0n && m >= 0n) {
         const diff = n > m ? n - m : m - n;
         if (diff <= 4000) {
@@ -481,6 +522,16 @@ export class Evaluator {
           return [this.power(new Integer(prod), exp)];
         }
       }
+    }
+
+    if (
+      isDivide &&
+      isEqual(a.exp, b.exp) &&
+      isFunction(a.base, "log") &&
+      isFunction(b.base, "log")
+    ) {
+      const exact = tryRationalLog(a.base.arg, b.base.arg);
+      if (exact) return [this.power(exact, a.exp)];
     }
 
     if (
@@ -725,6 +776,11 @@ export class Evaluator {
     if (left.type === "DIVIDE") {
       return this.simplify(
         new Divide(left.left, new Multiply(left.right, right)),
+      );
+    }
+    if (right.type === "DIVIDE") {
+      return this.simplify(
+        new Divide(new Multiply(left, right.right), right.left),
       );
     }
 

@@ -184,6 +184,10 @@ export class FunctionCall extends BaseNode<"FUNCTION"> {
     super("FUNCTION");
   }
 
+  get arg(): TreeNode {
+    return this.args[0];
+  }
+
   toString(): string {
     return `${this.name}(${this.args.map((n) => n.toString()).join(", ")})`;
   }

@@ -43,12 +43,12 @@ function startsWithDigit(node: TreeNode): boolean {
   if (node.type === "INTEGER") return node.value >= 0n;
   if (node.type === "DECIMAL") return node.whole >= 0n;
   if (node.type === "FUNCTION" && node.name === "factorial") {
-    return startsWithDigit(node.args[0]);
+    return startsWithDigit(node.arg);
   }
   return false;
 }
 
-function printBinary(self: BinaryNode, operator: string): string {
+function printBinary(self: BinaryNode, operator: string, u: boolean): string {
   const { left, right } = self;
   const p = PRECEDENCE[self.type];
 
@@ -59,15 +59,19 @@ function printBinary(self: BinaryNode, operator: string): string {
       ]
     : [getPrecedence(left) < p, getPrecedence(right) <= p];
 
-  const l = needParenthesesLeft ? `(${printNode(left)})` : printNode(left);
-  const r = needParenthesesRight ? `(${printNode(right)})` : printNode(right);
+  const l = needParenthesesLeft
+    ? `(${printNode(left, u)})`
+    : printNode(left, u);
+  const r = needParenthesesRight
+    ? `(${printNode(right, u)})`
+    : printNode(right, u);
   return `${l}${operator}${r}`;
 }
 
-function printNode(node: TreeNode): string {
+function printNode(node: TreeNode, u = false): string {
   switch (node.type) {
     case "UNDEFINED":
-      return printNode(node.node);
+      return u ? printNode(node.node, true) : node.toString();
 
     case "INTEGER":
       return node.value.toString();
@@ -79,10 +83,10 @@ function printNode(node: TreeNode): string {
       return `${node.numerator}/${node.denominator}`;
 
     case "ADD":
-      return printBinary(node, " + ");
+      return printBinary(node, " + ", u);
 
     case "SUBTRACT":
-      return printBinary(node, " - ");
+      return printBinary(node, " - ", u);
 
     case "MULTIPLY": {
       const { left, right } = node;
@@ -107,7 +111,9 @@ function printNode(node: TreeNode): string {
                 (right.right.type === "POWER" &&
                   right.right.left.type === "SYMBOL"))
             ));
-        const r = needsParens ? `(${printNode(right)})` : printNode(right);
+        const r = needsParens
+          ? `(${printNode(right, u)})`
+          : printNode(right, u);
         return `-${r}`;
       }
       if (
@@ -116,7 +122,7 @@ function printNode(node: TreeNode): string {
         (right.type === "POWER" && right.left.type === "SYMBOL")
       ) {
         if (left.type === "INTEGER" || left.type === "DECIMAL") {
-          return `${printNode(left)}${printNode(right)}`;
+          return `${printNode(left, u)}${printNode(right, u)}`;
         }
         if (left.type === "FRACTION") {
           const coeff =
@@ -125,7 +131,7 @@ function printNode(node: TreeNode): string {
               : left.numerator === -1n
                 ? "-"
                 : `${left.numerator}`;
-          return `${coeff}${printNode(right)}/${left.denominator}`;
+          return `${coeff}${printNode(right, u)}/${left.denominator}`;
         }
       }
       if (
@@ -135,31 +141,33 @@ function printNode(node: TreeNode): string {
         startsWithDigit(right)
       ) {
         const sign = left.numerator === -1n ? "-" : "";
-        return `${sign}${printNode(right)}/${left.denominator}`;
+        return `${sign}${printNode(right, u)}/${left.denominator}`;
       }
-      return printBinary(node, " * ");
+      return printBinary(node, " * ", u);
     }
 
     case "DIVIDE":
-      return printBinary(node, " / ");
+      return printBinary(node, " / ", u);
 
     case "MOD":
-      return printBinary(node, " % ");
+      return printBinary(node, " % ", u);
 
     case "POWER":
-      return printBinary(node, "^");
+      return printBinary(node, "^", u);
 
     case "SYMBOL":
       return node.name;
 
     case "FUNCTION": {
       if (node.name === "factorial" && node.args.length === 1) {
-        const arg = node.args[0];
+        const arg = node.arg;
         const needsParens =
           getPrecedence(arg) < PRECEDENCE.FUNCTION || startsWithNegSign(arg);
-        return needsParens ? `(${printNode(arg)})!` : `${printNode(arg)}!`;
+        return needsParens
+          ? `(${printNode(arg, u)})!`
+          : `${printNode(arg, u)}!`;
       }
-      return `${node.name}(${node.args.map((n) => printNode(n)).join(", ")})`;
+      return `${node.name}(${node.args.map((n) => printNode(n, u)).join(", ")})`;
     }
   }
 }
