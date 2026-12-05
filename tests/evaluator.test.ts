@@ -1307,6 +1307,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("ln(exp(x))"))).toBe("x");
 
       expect(printNode(simplify("exp(ln(abs(x)))"))).toBe("abs(x)");
+
+      expect(printNode(simplify("log(2^x, 2)"))).toBe("x");
     });
 
     it("handles functions", () => {
