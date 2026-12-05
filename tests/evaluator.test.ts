@@ -1159,6 +1159,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(abs(x) + 1)"))).toBe("abs(x) + 1");
       expect(printNode(simplify("abs(2x)"))).toBe("2abs(x)");
       expect(printNode(simplify("abs(pi * x)"))).toBe("pi * abs(x)");
+      expect(printNode(simplify("pi * abs(x / pi)"))).toBe("abs(x)");
+      expect(printNode(simplify("abs(x / abs(x))"))).toBe("1");
+      expect(printNode(simplify("abs(abs(x) / x)"))).toBe("1");
       expect(printNode(simplify("x^2 / abs(x)"))).toBe("abs(x)");
       expect(printNode(simplify("x^3 / abs(x)"))).toBe("x * abs(x)");
 
@@ -1307,6 +1310,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("exp(ln(1))"))).toBe("1");
       expect(printNode(simplify("exp(ln(2))"))).toBe("2");
       expect(printNode(simplify("exp(ln(3))"))).toBe("3");
+
+      expect(printNode(simplify("exp(3ln(2))"))).toBe("8");
+      expect(printNode(simplify("exp(2ln(3))"))).toBe("9");
+      expect(printNode(simplify("e^(-ln(4))"))).toBe("1/4");
+
+      expect(printNode(simplify("e^(ln(2) * x)"))).toBe("2^x");
 
       expect(printNode(simplify("pi^log(2, pi)"))).toBe("2");
 
@@ -1494,6 +1503,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(pi * z)", options))).toBe("pi * abs(z)");
       expect(printNode(simplify("z^2 / abs(z)", options))).toBe("z^2 / abs(z)");
       expect(printNode(simplify("z^3 / abs(z)", options))).toBe("z^3 / abs(z)");
+      expect(printNode(simplify("abs(z / abs(z))", options))).toBe("1");
+      expect(printNode(simplify("abs(abs(z) / z)", options))).toBe("1");
 
       expect(printNode(simplify("abs(i)", options))).toBe("1");
       expect(printNode(simplify("abs(-i)", options))).toBe("1");
@@ -1534,6 +1545,8 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("ln(exp(-1))", options))).toBe("-1");
       expect(printNode(simplify("ln(exp(-2))", options))).toBe("-2");
+
+      expect(printNode(simplify("e^(ln(2) * z)", options))).toBe("2^z");
     });
   });
 });

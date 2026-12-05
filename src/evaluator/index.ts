@@ -232,22 +232,32 @@ export class Evaluator {
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
-    if (
-      isE(left) &&
-      isFunction(right, "log") &&
-      (this.domain.complex || this.domain.isPositive(right.arg))
-    )
-      return right.arg;
-    if (
-      right.type === "DIVIDE" &&
-      isFunction(right.left, "log") &&
-      isFunction(right.right, "log") &&
-      isEqual(left, right.right.arg) &&
-      (this.domain.complex ||
-        (this.domain.isPositive(left) &&
-          this.domain.isPositive(right.left.arg)))
-    ) {
-      return right.left.arg;
+    const [expNum, expDen] =
+      right.type === "DIVIDE" ? [right.left, right.right] : [right];
+    const hasBaseLog =
+      expDen &&
+      isFunction(expDen, "log") &&
+      isEqual(left, expDen.arg) &&
+      (this.domain.complex || this.domain.isPositive(left));
+
+    if (isE(left) || hasBaseLog) {
+      const { coeff, factors } = extractFactors(expNum);
+      const fn = factors.find(
+        (f): f is FunctionCall =>
+          isFunction(f, "log") &&
+          (this.domain.complex || this.domain.isPositive(f.arg)),
+      );
+      if (fn) {
+        const rest = this.multiplyAll([
+          coeff,
+          ...factors.filter((f) => f !== fn),
+        ]);
+        const newExp =
+          expDen && !hasBaseLog
+            ? this.simplify(new Divide(rest, expDen))
+            : rest;
+        return this.power(fn.arg, newExp);
+      }
     }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
