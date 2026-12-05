@@ -267,7 +267,12 @@ export class Evaluator {
       return new Undefined(original);
     if (isOne(node)) return ZERO;
     if (isE(node)) return ONE;
-    if (node.type === "POWER" && isE(node.left)) return node.right;
+    if (
+      node.type === "POWER" &&
+      isE(node.left) &&
+      this.domain.isPositive(node.right)
+    )
+      return node.right;
     return original;
   }
 

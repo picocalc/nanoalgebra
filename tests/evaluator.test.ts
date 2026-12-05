@@ -1489,5 +1489,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(sqrt(z))", options))).not.toBe("z^(1/2)");
       expect(printNode(simplify("abs(sqrt(x))", realXOptions))).toBe("x^(1/2)");
     });
+
+    it("handles ln, log and exp functions function in complex domain", () => {
+      expect(printNode(simplify("exp(ln(z))", options))).toBe("z");
+      expect(printNode(simplify("ln(exp(z))", options))).toBe("log(e^z)");
+    });
   });
 });
