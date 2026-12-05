@@ -13,12 +13,7 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { E, HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
-import {
-  negate,
-  normalizeDecimal,
-  normalizeFraction,
-  tryToFraction,
-} from "#lib/convert";
+import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
 import {
@@ -33,7 +28,6 @@ import {
   Undefined,
 } from "#lib/nodes";
 import { lcm } from "#math/lcm";
-import { log } from "#math/log";
 
 import { addTerms } from "./add";
 import type { Term } from "./ast";
@@ -45,6 +39,7 @@ import {
 } from "./ast";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
+import { tryRationalLog } from "./log";
 import {
   evaluateNumericBinary,
   evaluateNumericDivide,
@@ -291,17 +286,6 @@ export class Evaluator {
     return original;
   }
 
-  private tryRationalLog(xNode: TreeNode, baseNode: TreeNode): TreeNode | null {
-    const x = tryToFraction(xNode);
-    const b = tryToFraction(baseNode);
-    if (!x || !b) return null;
-
-    const result = log(x, b);
-    if (!result) return null;
-
-    return normalizeFraction(result.numerator, result.denominator);
-  }
-
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
     if (this.domain.isInteger(node)) return node;
     if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
@@ -535,10 +519,8 @@ export class Evaluator {
       isFunction(a.base, "log") &&
       isFunction(b.base, "log")
     ) {
-      const exact = this.tryRationalLog(a.base.arg, b.base.arg);
-      if (exact) {
-        return [this.power(exact, a.exp)];
-      }
+      const exact = tryRationalLog(a.base.arg, b.base.arg);
+      if (exact) return [this.power(exact, a.exp)];
     }
 
     if (
