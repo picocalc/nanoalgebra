@@ -13,7 +13,12 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { E, HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
-import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
+import {
+  negate,
+  normalizeDecimal,
+  normalizeFraction,
+  tryToFraction,
+} from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
 import {
@@ -28,6 +33,7 @@ import {
   Undefined,
 } from "#lib/nodes";
 import { lcm } from "#math/lcm";
+import { log } from "#math/log";
 
 import { addTerms } from "./add";
 import type { Term } from "./ast";
@@ -276,13 +282,24 @@ export class Evaluator {
       return new Undefined(original);
     if (isOne(node)) return ZERO;
     if (isE(node)) return ONE;
-    if (
-      node.type === "POWER" &&
-      this.domain.isPositive(node.left) &&
-      this.domain.isReal(node.right)
-    )
-      return this.multiply(node.right, this.log(node.left));
+    if (node.type === "POWER") {
+      if (this.domain.isPositive(node.left) && this.domain.isReal(node.right))
+        return this.multiply(node.right, this.log(node.left));
+      if (this.domain.isReal(node.left) && isEvenInteger(node.right))
+        return this.multiply(node.right, this.log(this.abs(node.left)));
+    }
     return original;
+  }
+
+  private tryRationalLog(xNode: TreeNode, baseNode: TreeNode): TreeNode | null {
+    const x = tryToFraction(xNode);
+    const b = tryToFraction(baseNode);
+    if (!x || !b) return null;
+
+    const result = log(x, b);
+    if (!result) return null;
+
+    return normalizeFraction(result.numerator, result.denominator);
   }
 
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
@@ -509,6 +526,18 @@ export class Evaluator {
           const exp = n > m ? a.exp : negate(a.exp);
           return [this.power(new Integer(prod), exp)];
         }
+      }
+    }
+
+    if (
+      isDivide &&
+      isEqual(a.exp, b.exp) &&
+      isFunction(a.base, "log") &&
+      isFunction(b.base, "log")
+    ) {
+      const exact = this.tryRationalLog(a.base.arg, b.base.arg);
+      if (exact) {
+        return [this.power(exact, a.exp)];
       }
     }
 

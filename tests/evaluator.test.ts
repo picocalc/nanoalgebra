@@ -1314,6 +1314,23 @@ describe("evaluate", () => {
       expect(printNode(simplify("exp(ln(abs(x)))"))).toBe("abs(x)");
 
       expect(printNode(simplify("log(2^x, 2)"))).toBe("x");
+
+      expect(printNode(simplify("ln(x^4) - ln(x^2)"))).toBe("2log(abs(x))");
+
+      expect(printNode(simplify("log(100, 10)"))).toBe("2");
+      expect(printNode(simplify("ln(100) / ln(10)"))).toBe("2");
+
+      expect(printNode(simplify("log(2, 8)"))).toBe("1/3");
+      expect(printNode(simplify("log(2, 1/8)"))).toBe("-1/3");
+      expect(printNode(simplify("log(8, 2)"))).toBe("3");
+      expect(printNode(simplify("log(1/8, 2)"))).toBe("-3");
+
+      expect(printNode(simplify("log(1, 2)"))).toBe("0");
+
+      expectUndefined("log(8, -2)").toMatchInlineSnapshot(`"log(8) / log(-2)"`);
+      expectUndefined("log(-8, 2)").toMatchInlineSnapshot(`"log(-8) / log(2)"`);
+
+      expectUndefined("log(2, 1)").toMatchInlineSnapshot(`"log(2) / 0"`);
     });
 
     it("handles functions", () => {
