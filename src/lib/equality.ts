@@ -52,7 +52,7 @@ export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
     ((left.name === "floor" && right.name === "ceil") ||
       (left.name === "ceil" && right.name === "floor"))
   ) {
-    return isNegateEqual(left.args[0], right.args[0]);
+    return isNegateEqual(left.arg, right.arg);
   }
   return areOperandListsEqual(
     flattenAdditive(left),

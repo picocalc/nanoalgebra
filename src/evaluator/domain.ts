@@ -63,7 +63,7 @@ export class Domain {
         node.name === "ceil" ||
         node.name === "factorial"
       ) {
-        return this.isPositive(node.args[0]);
+        return this.isPositive(node.arg);
       }
     }
     if (node.type === "POWER") {
@@ -115,7 +115,7 @@ export class Domain {
     if (node.type === "FUNCTION" && node.args.length === 1) {
       if (node.name === "floor" || node.name === "ceil") return true;
       if (node.name === "abs" || node.name === "factorial") {
-        return this.isInteger(node.args[0]);
+        return this.isInteger(node.arg);
       }
     }
     if (isAddOrSubtract(node) || node.type === "MULTIPLY") {

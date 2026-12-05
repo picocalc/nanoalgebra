@@ -43,7 +43,7 @@ function startsWithDigit(node: TreeNode): boolean {
   if (node.type === "INTEGER") return node.value >= 0n;
   if (node.type === "DECIMAL") return node.whole >= 0n;
   if (node.type === "FUNCTION" && node.name === "factorial") {
-    return startsWithDigit(node.args[0]);
+    return startsWithDigit(node.arg);
   }
   return false;
 }
@@ -160,7 +160,7 @@ function printNode(node: TreeNode, u = false): string {
 
     case "FUNCTION": {
       if (node.name === "factorial" && node.args.length === 1) {
-        const arg = node.args[0];
+        const arg = node.arg;
         const needsParens =
           getPrecedence(arg) < PRECEDENCE.FUNCTION || startsWithNegSign(arg);
         return needsParens

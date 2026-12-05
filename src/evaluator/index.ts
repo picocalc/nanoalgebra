@@ -227,6 +227,7 @@ export class Evaluator {
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
+    if (isE(left) && isFunction(right, "log")) return right.arg;
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
   }
@@ -346,8 +347,8 @@ export class Evaluator {
 
   private unpackBase(node: TreeNode) {
     const { base, exp } = getBaseAndExp(node);
-    const abs = isFunction(base, "abs") && this.domain.isReal(base.args[0]);
-    return { base: abs ? base.args[0] : base, exp, abs };
+    const abs = isFunction(base, "abs") && this.domain.isReal(base.arg);
+    return { base: abs ? base.arg : base, exp, abs };
   }
 
   private packBase(base: TreeNode, exp: TreeNode, abs: boolean): TreeNode {
@@ -481,8 +482,8 @@ export class Evaluator {
       isFunction(a.base, "factorial") &&
       isFunction(b.base, "factorial")
     ) {
-      const n = tryGetIntegerValue(a.base.args[0]);
-      const m = tryGetIntegerValue(b.base.args[0]);
+      const n = tryGetIntegerValue(a.base.arg);
+      const m = tryGetIntegerValue(b.base.arg);
       if (n !== null && m !== null && n >= 0n && m >= 0n) {
         const diff = n > m ? n - m : m - n;
         if (diff <= 4000) {
