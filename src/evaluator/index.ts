@@ -238,6 +238,17 @@ export class Evaluator {
       (this.domain.complex || this.domain.isPositive(right.arg))
     )
       return right.arg;
+    if (
+      right.type === "DIVIDE" &&
+      isFunction(right.left, "log") &&
+      isFunction(right.right, "log") &&
+      isEqual(left, right.right.arg) &&
+      (this.domain.complex ||
+        (this.domain.isPositive(left) &&
+          this.domain.isPositive(right.left.arg)))
+    ) {
+      return right.left.arg;
+    }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
   }
