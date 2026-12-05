@@ -188,6 +188,7 @@ export class Evaluator {
   }
 
   private power(left: TreeNode, right: TreeNode): TreeNode {
+    if (isOne(right)) return left;
     const original = new Power(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
@@ -201,7 +202,6 @@ export class Evaluator {
     ) {
       return this.power(unpacked.base, right);
     }
-    if (isOne(right)) return left;
     if (isZero(right) || isOne(left)) return ONE;
     if (isZero(left)) {
       if (this.domain.isPositive(right)) return left;
@@ -982,11 +982,7 @@ export class Evaluator {
       const frac = tryToFraction(right);
       if (frac?.denominator === 2n) {
         const denested = this.tryDenestQuadraticSurd(left);
-        if (denested) {
-          return frac.numerator === 1n
-            ? denested
-            : this.power(denested, new Integer(frac.numerator));
-        }
+        if (denested) return this.power(denested, new Integer(frac.numerator));
       }
     }
 
