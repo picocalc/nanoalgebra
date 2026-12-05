@@ -242,21 +242,26 @@ export class Evaluator {
 
     if (isE(left) || hasBaseLog) {
       const { coeff, factors } = extractFactors(expNum);
-      const fn = factors.find(
-        (f): f is FunctionCall =>
-          isFunction(f, "log") &&
-          (this.domain.complex || this.domain.isPositive(f.arg)),
-      );
-      if (fn) {
-        const rest = this.multiplyAll([
-          coeff,
-          ...factors.filter((f) => f !== fn),
-        ]);
-        return this.power(fn.arg, rest);
+      const extracted = this.extractLogFactor(factors);
+      if (extracted) {
+        const rest = this.multiplyAll([coeff, ...extracted.rest]);
+        return this.power(extracted.fn.arg, rest);
       }
     }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
+  }
+
+  private extractLogFactor(
+    factors: readonly TreeNode[],
+  ): { fn: FunctionCall; rest: TreeNode[] } | null {
+    const fn = factors.find(
+      (f): f is FunctionCall =>
+        isFunction(f, "log") &&
+        (this.domain.complex || this.domain.isPositive(f.arg)),
+    );
+    if (!fn) return null;
+    return { fn, rest: factors.filter((f) => f !== fn) };
   }
 
   private abs(node: TreeNode): TreeNode {
@@ -611,12 +616,23 @@ export class Evaluator {
       return this.expandRadicalProduct(allProductFactors);
     }
 
-    if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
-
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
     if (!coeff) return null;
 
     const allFactors = [...t1.factors, ...t2.factors];
+
+    if (!isOne(coeff) && !isNegativeOne(coeff)) {
+      const extracted = this.extractLogFactor(allFactors);
+      if (extracted) {
+        const powered = this.power(extracted.fn.arg, coeff);
+        if (powered.type !== "POWER") {
+          return this.multiplyAll([...extracted.rest, this.log(powered)]);
+        }
+      }
+    }
+
+    if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
+
     if (allFactors.length === 1) {
       const body = allFactors[0]!;
       if (isNegativeOne(coeff) && isAddOrSubtract(body)) {
