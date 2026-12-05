@@ -635,8 +635,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("(3 + 2sqrt(2))^(3/2)"))).not.toBe(
         "2^(1/2) + 1",
       );
-      expectUndefined("sqrt(-3 + 2sqrt(2))").toMatchInlineSnapshot(
-        `"(-3 + 2 * 2^(1/2))^(1/2)"`,
+      expect(printNode(simplify("sqrt(2sqrt(2) - 1)"))).toBe(
+        "(2 * 2^(1/2) - 1)^(1/2)",
+      );
+      expectUndefined("sqrt(2sqrt(2) - 3)").toMatchInlineSnapshot(
+        `"(2 * 2^(1/2) - 3)^(1/2)"`,
       );
     });
 
@@ -1321,6 +1324,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("3ln(2)"))).toBe("log(8)");
       expect(printNode(simplify("2ln(3)"))).toBe("log(9)");
 
+      expect(printNode(simplify("ln(1/2)"))).toBe("-log(2)");
       expect(printNode(simplify("ln(1/7)"))).toBe("-log(7)");
       expect(printNode(simplify("-ln(7)"))).toBe("-log(7)");
 
@@ -1344,6 +1348,14 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("log(2^x, 2)"))).toBe("x");
 
+      expect(printNode(simplify("ln(2) + ln(pi)"))).toBe("log(2pi)");
+      expect(printNode(simplify("ln(2pi)"))).toBe("log(2pi)");
+      expect(printNode(simplify("ln(2) - ln(pi)"))).toBe("log(2pi^-1)");
+      expect(printNode(simplify("ln(1/2) - ln(pi)"))).toBe("-log(2pi)");
+      expect(printNode(simplify("ln(1/2) + ln(pi)"))).toBe("log(pi/2)");
+
+      expect(printNode(simplify("ln(2) + ln(x)"))).toBe("log(2) + log(x)");
+
       expect(printNode(simplify("ln(pi^2)"))).toBe("2log(pi)");
       expect(printNode(simplify("ln(pi^3)"))).toBe("3log(pi)");
       expect(printNode(simplify("ln(x^4) - ln(x^2)"))).toBe("2log(abs(x))");
@@ -1357,6 +1369,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("log(1/8, 2)"))).toBe("-3");
 
       expect(printNode(simplify("log(1, 2)"))).toBe("0");
+
+      expect(printNode(simplify("ln(a) + ln(b)"))).toBe("log(a) + log(b)");
 
       expectUndefined("log(8, -2)").toMatchInlineSnapshot(`"log(8) / log(-2)"`);
       expectUndefined("log(-8, 2)").toMatchInlineSnapshot(`"log(-8) / log(2)"`);

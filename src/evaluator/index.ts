@@ -378,12 +378,58 @@ export class Evaluator {
     right: TreeNode,
     op: "ADD" | "SUBTRACT",
   ): TreeNode {
-    return this.buildSum(
-      addTerms([
-        ...extractTerms(left),
-        ...extractTerms(right, op === "SUBTRACT"),
-      ]),
-    );
+    const terms = addTerms([
+      ...extractTerms(left),
+      ...extractTerms(right, op === "SUBTRACT"),
+    ]);
+
+    return this.combineLogTerms(terms);
+  }
+
+  private combineLogTerms(terms: Term[]): TreeNode {
+    const posArgs: TreeNode[] = [];
+    const negArgs: TreeNode[] = [];
+    const otherTerms: Term[] = [];
+
+    for (const term of terms) {
+      if (
+        isFunction(term.body, "log") &&
+        this.domain.isPositive(term.body.arg)
+      ) {
+        if (isOne(term.coeff)) {
+          posArgs.push(term.body.arg);
+          continue;
+        }
+        if (isNegativeOne(term.coeff)) {
+          negArgs.push(term.body.arg);
+          continue;
+        }
+      }
+      otherTerms.push(term);
+    }
+
+    if (posArgs.length + negArgs.length < 2) {
+      return this.buildSum(terms);
+    }
+
+    if (posArgs.length === 0) {
+      const combined = this.log(this.multiplyAll(negArgs));
+      if (combined.type === "UNDEFINED") return combined;
+      return this.buildSum(
+        addTerms([...otherTerms, ...extractTerms(combined, true)]),
+      );
+    }
+
+    const num = this.multiplyAll(posArgs);
+    const arg =
+      negArgs.length > 0
+        ? this.simplify(new Divide(num, this.multiplyAll(negArgs)))
+        : num;
+
+    const combined = this.log(arg);
+    if (combined.type === "UNDEFINED") return combined;
+
+    return this.buildSum(addTerms([...otherTerms, ...extractTerms(combined)]));
   }
 
   private multiplyAll(nodes: readonly TreeNode[]): TreeNode {
@@ -762,14 +808,6 @@ export class Evaluator {
     if (!parsed) return null;
     const { a, b, c } = parsed;
 
-    if (isNegativeNumber(a)) {
-      if (!this.domain.complex) return new Undefined(new Power(node, HALF));
-      const sum = this.buildSum(extractTerms(node, true));
-      if (!isAddOrSubtract(sum)) return null;
-      const inner = this.tryDenestQuadraticSurd(sum);
-      return inner ? this.multiply(inner, I) : null;
-    }
-
     const aSq = evaluateNumericPower(a, TWO);
     const bSq = evaluateNumericPower(b, TWO);
     if (!aSq || !bSq || !isNumerical(aSq) || !isNumerical(bSq)) return null;
@@ -779,6 +817,14 @@ export class Evaluator {
 
     const disc = evaluateNumericBinary(aSq, bSqC, "SUBTRACT");
     if (!disc || isNegativeNumber(disc)) return null;
+
+    if (isNegativeNumber(a)) {
+      if (!this.domain.complex) return new Undefined(new Power(node, HALF));
+      const sum = this.buildSum(extractTerms(node, true));
+      if (!isAddOrSubtract(sum)) return null;
+      const inner = this.tryDenestQuadraticSurd(sum);
+      return inner ? this.multiply(inner, I) : null;
+    }
 
     const d = evaluateNumericPower(disc, HALF);
     if (!d || !isNumerical(d)) return null;
