@@ -632,6 +632,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("sqrt(5 + 2sqrt(6))"))).toBe(
         "3^(1/2) + 2^(1/2)",
       );
+      expect(printNode(simplify("(3 + 2sqrt(2))^(3/2)"))).not.toBe(
+        "2^(1/2) + 1",
+      );
       expectUndefined("sqrt(-3 + 2sqrt(2))").toMatchInlineSnapshot(
         `"(-3 + 2 * 2^(1/2))^(1/2)"`,
       );
