@@ -29,12 +29,12 @@ import {
 } from "#lib/nodes";
 import { lcm } from "#math/lcm";
 
-import { addTerms } from "./add";
 import type { Term } from "./ast";
 import {
   extractFactors,
   extractTerms,
   getBaseAndExp,
+  hasRadical,
   rebuildBinary,
 } from "./ast";
 import type { DomainOptions } from "./domain";
@@ -49,6 +49,7 @@ import {
   evaluateNumericPower,
   evaluatePowerMod,
 } from "./numeric";
+import { addTerms, factorial } from "./raw";
 import { parseQuadraticSurd } from "./surds";
 
 export { constants } from "./domain";
@@ -106,7 +107,7 @@ export class Evaluator {
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
         }
-        if (name === "factorial") return this.factorial(args[0]);
+        if (name === "factorial") return factorial(args[0]);
         return simplified;
       }
 
@@ -286,16 +287,6 @@ export class Evaluator {
       if (parts) return this.power(this.complexSquareSum(parts), HALF);
     }
     return new FunctionCall("abs", [node]);
-  }
-
-  private factorial(node: TreeNode): TreeNode {
-    const original = new FunctionCall("factorial", [node]);
-    const n = tryGetIntegerValue(node);
-    if (n === null || n > 4000n) return original;
-    if (n < 0n) return new Undefined(original);
-    let result = 1n;
-    for (let i = 2n; i <= n; i++) result *= i;
-    return new Integer(result);
   }
 
   private log(node: TreeNode): TreeNode {
@@ -660,7 +651,7 @@ export class Evaluator {
     ];
     if (
       allProductFactors.some(isAddOrSubtract) &&
-      allProductFactors.some((f) => this.hasRadical(f))
+      allProductFactors.some((f) => hasRadical(f))
     ) {
       return this.expandRadicalProduct(allProductFactors);
     }
@@ -745,23 +736,6 @@ export class Evaluator {
     return this.simplify(new Add(new Power(re, TWO), new Power(im, TWO)));
   }
 
-  private hasRadical(node: TreeNode): boolean {
-    if (node.type === "POWER") {
-      const exp = tryToFraction(node.right);
-      if (exp !== null && exp.denominator !== 1n) return true;
-      return this.hasRadical(node.left) || this.hasRadical(node.right);
-    }
-    if (
-      node.type === "MULTIPLY" ||
-      node.type === "ADD" ||
-      node.type === "SUBTRACT" ||
-      node.type === "DIVIDE"
-    ) {
-      return this.hasRadical(node.left) || this.hasRadical(node.right);
-    }
-    return false;
-  }
-
   private expandRadicalProduct(factors: readonly TreeNode[]): TreeNode {
     let terms: Term[] = [{ coeff: ONE, body: ONE }];
 
@@ -788,7 +762,7 @@ export class Evaluator {
   private rationalizeRadicalDenominator(
     factor: TreeNode,
   ): { conj: TreeNode; norm: TreeNode } | null {
-    if (!isAddOrSubtract(factor) || !this.hasRadical(factor)) return null;
+    if (!isAddOrSubtract(factor) || !hasRadical(factor)) return null;
     const terms = extractTerms(factor);
     if (terms.length !== 2) return null;
 
@@ -797,7 +771,7 @@ export class Evaluator {
     const norm = this.simplify(
       new Subtract(new Power(u, TWO), new Power(v, TWO)),
     );
-    if (isZero(norm) || this.hasRadical(norm)) return null;
+    if (isZero(norm) || hasRadical(norm)) return null;
 
     const conj = this.simplify(new Subtract(u, v));
     return { conj, norm };
@@ -897,10 +871,7 @@ export class Evaluator {
       }
     }
 
-    if (
-      isAddOrSubtract(left) &&
-      (this.hasRadical(left) || this.hasRadical(right))
-    ) {
+    if (isAddOrSubtract(left) && (hasRadical(left) || hasRadical(right))) {
       const terms = extractTerms(left).map((term) => {
         const termNode = this.multiply(term.coeff, term.body);
         return this.simplify(new Divide(termNode, right));

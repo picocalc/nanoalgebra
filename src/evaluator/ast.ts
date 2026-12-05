@@ -1,6 +1,6 @@
 import { isAbovePowThreshold, isNumerical, isOne } from "#lib/assertions";
 import { ONE } from "#lib/constants";
-import { negate, normalizeDecimal } from "#lib/convert";
+import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { Add, Divide, Integer, Modulo, Multiply, Subtract } from "#lib/nodes";
 
@@ -71,4 +71,21 @@ export function extractTerms(node: TreeNode, isSubtract = false): Term[] {
   }
   const { coeff, body } = extractFactors(node);
   return [{ coeff: isSubtract ? negate(coeff) : coeff, body }];
+}
+
+export function hasRadical(node: TreeNode): boolean {
+  if (node.type === "POWER") {
+    const exp = tryToFraction(node.right);
+    if (exp !== null && exp.denominator !== 1n) return true;
+    return hasRadical(node.left) || hasRadical(node.right);
+  }
+  if (
+    node.type === "MULTIPLY" ||
+    node.type === "ADD" ||
+    node.type === "SUBTRACT" ||
+    node.type === "DIVIDE"
+  ) {
+    return hasRadical(node.left) || hasRadical(node.right);
+  }
+  return false;
 }

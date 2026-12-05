@@ -1,5 +1,6 @@
-import { isZero } from "#lib/assertions";
+import { isZero, tryGetIntegerValue } from "#lib/assertions";
 import { isEqual, isNegateEqual } from "#lib/equality";
+import { FunctionCall, Integer, Undefined, type TreeNode } from "#lib/nodes";
 
 import type { Term } from "./ast";
 import { extractFactors } from "./ast";
@@ -47,4 +48,14 @@ export function addTerms(terms: Term[]): Term[] {
   }
 
   return output;
+}
+
+export function factorial(node: TreeNode): TreeNode {
+  const original = new FunctionCall("factorial", [node]);
+  const n = tryGetIntegerValue(node);
+  if (n === null || n > 4000n) return original;
+  if (n < 0n) return new Undefined(original);
+  let result = 1n;
+  for (let i = 2n; i <= n; i++) result *= i;
+  return new Integer(result);
 }
