@@ -304,6 +304,9 @@ export class Evaluator {
       return new Undefined(original);
     if (isOne(node)) return ZERO;
     if (isE(node)) return ONE;
+    if (node.type === "FRACTION" && node.numerator === 1n) {
+      return negate(this.log(new Integer(node.denominator)));
+    }
     if (node.type === "POWER") {
       if (this.domain.isPositive(node.left) && this.domain.isReal(node.right))
         return this.multiply(node.right, this.log(node.left));
