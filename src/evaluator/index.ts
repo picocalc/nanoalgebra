@@ -274,10 +274,10 @@ export class Evaluator {
     if (isE(node)) return ONE;
     if (
       node.type === "POWER" &&
-      isE(node.left) &&
+      this.domain.isPositive(node.left) &&
       this.domain.isReal(node.right)
     )
-      return node.right;
+      return this.multiply(node.right, this.log(node.left));
     return original;
   }
 
@@ -750,6 +750,11 @@ export class Evaluator {
     if (left.type === "DIVIDE") {
       return this.simplify(
         new Divide(left.left, new Multiply(left.right, right)),
+      );
+    }
+    if (right.type === "DIVIDE") {
+      return this.simplify(
+        new Divide(new Multiply(left, right.right), right.left),
       );
     }
 

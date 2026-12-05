@@ -939,6 +939,9 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("1 / pi"))).toBe("pi^-1");
       expect(printNode(simplify("pi / (1/pi)"))).toBe("pi^2");
+
+      expect(printNode(simplify("pi / (pi / e)"))).toBe("e");
+      expect(printNode(simplify("e / (e / pi)"))).toBe("pi");
     });
 
     it("handles combination of exponentiation and division of constants", () => {
