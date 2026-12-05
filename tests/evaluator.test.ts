@@ -1299,6 +1299,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("exp(ln(1))"))).toBe("1");
       expect(printNode(simplify("exp(ln(2))"))).toBe("2");
       expect(printNode(simplify("exp(ln(3))"))).toBe("3");
+
+      expect(printNode(simplify("exp(ln(x))"))).toBe("e^log(x)");
+      expect(printNode(simplify("ln(exp(x))"))).toBe("x");
+
+      expect(printNode(simplify("exp(ln(abs(x)))"))).toBe("abs(x)");
     });
 
     it("handles functions", () => {
@@ -1493,6 +1498,8 @@ describe("evaluate", () => {
     it("handles ln, log and exp functions function in complex domain", () => {
       expect(printNode(simplify("exp(ln(z))", options))).toBe("z");
       expect(printNode(simplify("ln(exp(z))", options))).toBe("log(e^z)");
+
+      expect(printNode(simplify("ln(exp(abs(z)))", options))).toBe("abs(z)");
     });
   });
 });

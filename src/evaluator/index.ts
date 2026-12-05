@@ -227,7 +227,12 @@ export class Evaluator {
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
-    if (isE(left) && isFunction(right, "log")) return right.arg;
+    if (
+      isE(left) &&
+      isFunction(right, "log") &&
+      (this.domain.complex || this.domain.isPositive(right.arg))
+    )
+      return right.arg;
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
   }
@@ -270,7 +275,7 @@ export class Evaluator {
     if (
       node.type === "POWER" &&
       isE(node.left) &&
-      this.domain.isPositive(node.right)
+      (!this.domain.complex || this.domain.isPositive(node.right))
     )
       return node.right;
     return original;
