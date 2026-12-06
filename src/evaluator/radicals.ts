@@ -9,22 +9,11 @@ import {
 } from "#lib/assertions";
 import { HALF, I, ONE, TWO } from "#lib/constants";
 import { tryToFraction } from "#lib/convert";
-import {
-  Power,
-  Undefined,
-  type Add,
-  type NumericalNode,
-  type Subtract,
-  type TreeNode,
-} from "#lib/nodes";
+import type { Add, NumericalNode, Subtract, TreeNode } from "#lib/nodes";
+import { Power, Undefined } from "#lib/nodes";
 
-import {
-  addTerms,
-  extractFactors,
-  extractTerms,
-  getBaseAndExp,
-  type Term,
-} from "./ast";
+import type { Term } from "./ast";
+import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import type { EvalContext } from "./context";
 import {
   evaluateNumericBinary,
