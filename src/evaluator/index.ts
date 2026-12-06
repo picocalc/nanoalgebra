@@ -33,7 +33,6 @@ import {
   Undefined,
 } from "#lib/nodes";
 
-import type { Term } from "./ast";
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import {
   buildComplex,
@@ -50,7 +49,6 @@ import { combineLogTerms, evaluateLog, extractLogFactor } from "./logarithms";
 import {
   evaluateNumericBinary,
   evaluateNumericDivide,
-  evaluateNumericFloorCeil,
   evaluateNumericMod,
   evaluateNumericMultiply,
   evaluateNumericPower,
@@ -62,6 +60,7 @@ import {
   rationalizeRadicalDenominator,
   tryDenestQuadraticSurd,
 } from "./radicals";
+import { evaluateFloorCeil } from "./rounding";
 
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
@@ -75,7 +74,7 @@ export class Evaluator {
     this.ctx = new EvalContext({
       domain: this.domain,
       add: (l, r) => this.add(l, r),
-      subtract: (l, r) => this.subtract(l, r),
+      subtract: (l, r) => this.add(l, r, true),
       multiply: (l, r) => this.multiply(l, r),
       divide: (l, r) => this.divide(l, r),
       power: (l, r) => this.power(l, r),
@@ -126,7 +125,7 @@ export class Evaluator {
         if (name === "sqrt") return this.ctx.sqrt(args[0]);
         if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
-          return this.evaluateFloorCeil(args[0], name);
+          return evaluateFloorCeil(this.ctx, args[0], name);
         }
         if (name === "factorial") return factorial(args[0]);
         return simplified;
@@ -194,10 +193,6 @@ export class Evaluator {
     ]);
 
     return combineLogTerms(this.ctx, terms);
-  }
-
-  private subtract(left: TreeNode, right: TreeNode): TreeNode {
-    return this.add(left, right, true);
   }
 
   private multiply(left: TreeNode, right: TreeNode): TreeNode {
@@ -319,45 +314,6 @@ export class Evaluator {
       if (parts) return this.ctx.sqrt(this.ctx.addSquares(parts.re, parts.im));
     }
     return new FunctionCall("abs", [node]);
-  }
-
-  private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
-    if (this.domain.isInteger(node)) return node;
-    if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
-    if (node.type === "MULTIPLY" && isNegativeNumber(node.left)) {
-      return negate(
-        new FunctionCall(op === "floor" ? "ceil" : "floor", [
-          this.multiply(negate(node.left), node.right),
-        ]),
-      );
-    }
-    if (isAddOrSubtract(node)) {
-      const terms = extractTerms(node);
-      const nonIntTerms: Term[] = [];
-      const intTerms: Term[] = [];
-
-      for (const term of terms) {
-        if (
-          this.domain.isInteger(term.coeff) &&
-          this.domain.isInteger(term.body)
-        ) {
-          intTerms.push(term);
-        } else {
-          nonIntTerms.push(term);
-        }
-      }
-
-      if (intTerms.length > 0) {
-        if (nonIntTerms.length === 0) return node;
-        return this.simplify(
-          this.ctx.appendTerms(
-            new FunctionCall(op, [this.ctx.buildSum(nonIntTerms)]),
-            intTerms,
-          ),
-        );
-      }
-    }
-    return new FunctionCall(op, [node]);
   }
 
   private tryMultiplySymbolic(

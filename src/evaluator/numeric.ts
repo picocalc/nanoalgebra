@@ -3,7 +3,7 @@ import {
   isOne,
   tryGetIntegerValue,
 } from "#lib/assertions";
-import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
+import { ONE, ZERO } from "#lib/constants";
 import {
   negate,
   normalizeDecimal,
@@ -11,7 +11,7 @@ import {
   tryToFraction,
 } from "#lib/convert";
 import type { Fraction, NumericalNode } from "#lib/nodes";
-import { Decimal, Multiply, FunctionCall, Integer, Power } from "#lib/nodes";
+import { Decimal, Multiply, Integer, Power } from "#lib/nodes";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod, modPow } from "#math/modulo";
@@ -31,28 +31,6 @@ function alignDecimals(
 
 function toDecimal(node: Integer | Decimal): Decimal {
   return node.type === "INTEGER" ? new Decimal(node.value, 0n) : node;
-}
-
-export function evaluateNumericFloorCeil(
-  node: NumericalNode,
-  op: "floor" | "ceil",
-): Integer | FunctionCall {
-  if (node.type === "DECIMAL" && node.exponent < 0n) {
-    if (node.whole === 0n) return ZERO;
-    if (BigInt.bitLength(node.whole) <= -node.exponent) {
-      if (op === "floor") return node.whole > 0n ? ZERO : MINUS_ONE;
-      return node.whole > 0n ? ONE : ZERO;
-    }
-  }
-
-  const frac = tryToFraction(node);
-  if (!frac) return new FunctionCall(op, [node]);
-
-  const { numerator, denominator } = frac;
-  const q = numerator / denominator;
-  const r = numerator % denominator;
-  if (op === "floor") return new Integer(r < 0n ? q - 1n : q);
-  return new Integer(r > 0n ? q + 1n : q);
 }
 
 export function evaluateNumericPair(

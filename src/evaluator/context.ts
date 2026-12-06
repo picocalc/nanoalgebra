@@ -51,15 +51,21 @@ export class EvalContext {
   public buildSum(terms: readonly Term[]): TreeNode {
     const [first, ...rest] = terms;
     if (!first) return ZERO;
-    return this.appendTerms(this.multiply(first.coeff, first.body), rest);
-  }
-
-  public appendTerms(initial: TreeNode, terms: readonly Term[]): TreeNode {
-    let acc = initial;
-    for (const term of terms) {
+    let acc = this.multiply(first.coeff, first.body);
+    for (const term of rest) {
       acc = isNegativeNumber(term.coeff)
         ? new Subtract(acc, this.multiply(negate(term.coeff), term.body))
         : new Add(acc, this.multiply(term.coeff, term.body));
+    }
+    return acc;
+  }
+
+  public addTerms(initial: TreeNode, terms: readonly Term[]): TreeNode {
+    let acc = initial;
+    for (const term of terms) {
+      acc = isNegativeNumber(term.coeff)
+        ? this.subtract(acc, this.multiply(negate(term.coeff), term.body))
+        : this.add(acc, this.multiply(term.coeff, term.body));
     }
     return acc;
   }

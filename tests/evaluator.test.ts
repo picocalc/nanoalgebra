@@ -1248,6 +1248,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("floor(x + floor(x))"))).toBe("2floor(x)");
       expect(printNode(simplify("ceil(x + ceil(x))"))).toBe("2ceil(x)");
 
+      expect(printNode(simplify("floor(x - floor(x))"))).toBe("0");
+      expect(printNode(simplify("floor(x + ceil(-x))"))).toBe("0");
+
       expect(printNode(simplify("floor(x + ceil(x))"))).toBe(
         "floor(x) + ceil(x)",
       );
