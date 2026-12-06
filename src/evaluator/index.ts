@@ -294,7 +294,6 @@ export class Evaluator {
   }
 
   private abs(node: TreeNode): TreeNode {
-    if (isNumerical(node)) return isNegativeNumber(node) ? negate(node) : node;
     if (isI(node)) return ONE;
     if (this.domain.isPositive(node)) return node;
     if (this.domain.isNegative(node)) return this.ctx.negate(node);
