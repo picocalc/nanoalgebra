@@ -7,14 +7,8 @@ export type Rational = {
 };
 
 export function log(x: Rational, base: Rational): Rational | null {
-  const flipX = x.numerator < x.denominator;
-  const flipB = base.numerator < base.denominator;
-  const [xn, xd] = flipX
-    ? [x.denominator, x.numerator]
-    : [x.numerator, x.denominator];
-  const [bn, bd] = flipB
-    ? [base.denominator, base.numerator]
-    : [base.numerator, base.denominator];
+  const [xn, xd] = [x.numerator, x.denominator];
+  const [bn, bd] = [base.numerator, base.denominator];
 
   const nPow = extractPerfectPower(bn);
   const dPow = bd === 1n ? { base: 1n, exp: 0n } : extractPerfectPower(bd);
@@ -32,7 +26,5 @@ export function log(x: Rational, base: Rational): Rational | null {
     p++;
   }
 
-  const g = gcd(p, q);
-  const num = (flipX !== flipB ? -p : p) / g;
-  return { numerator: num, denominator: q / g };
+  return { numerator: p, denominator: q };
 }

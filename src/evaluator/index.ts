@@ -13,13 +13,17 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { E, HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
-import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
+import {
+  negate,
+  normalizeDecimal,
+  normalizeFraction,
+  tryToFraction,
+} from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { DefinedNode, Modulo, TreeNode } from "#lib/nodes";
 import {
   Add,
   Divide,
-  Fraction,
   FunctionCall,
   Integer,
   Multiply,
@@ -524,7 +528,7 @@ export class Evaluator {
           if (!f1 || !f2 || !fTotal) return null;
           const rootDenom = lcm(f1.denominator, f2.denominator);
           const outerExp = (fTotal.numerator * rootDenom) / fTotal.denominator;
-          const rootNode = this.power(a.base, new Fraction(1n, rootDenom));
+          const rootNode = this.power(a.base, normalizeFraction(1n, rootDenom));
           const res = new Power(rootNode, new Integer(outerExp));
           return negateResult ? [MINUS_ONE, res] : [res];
         }
@@ -651,7 +655,7 @@ export class Evaluator {
     ];
     if (
       allProductFactors.some(isAddOrSubtract) &&
-      allProductFactors.some((f) => hasRadical(f))
+      allProductFactors.some(hasRadical)
     ) {
       return this.expandRadicalProduct(allProductFactors);
     }
@@ -664,9 +668,24 @@ export class Evaluator {
     if (!isOne(coeff) && !isNegativeOne(coeff)) {
       const extracted = this.extractLogFactor(allFactors);
       if (extracted) {
-        const powered = this.power(extracted.fn.arg, coeff);
-        if (powered.type !== "POWER") {
-          return this.multiplyAll([...extracted.rest, this.log(powered)]);
+        const frac = tryToFraction(coeff);
+        if (frac && frac.numerator !== 1n && frac.numerator !== -1n) {
+          const powered = this.power(
+            extracted.fn.arg,
+            new Integer(frac.numerator),
+          );
+          if (powered.type !== "POWER") {
+            return this.multiplyAll([
+              normalizeFraction(1n, frac.denominator),
+              ...extracted.rest,
+              this.log(powered),
+            ]);
+          }
+        } else {
+          const powered = this.power(extracted.fn.arg, coeff);
+          if (powered.type !== "POWER") {
+            return this.multiplyAll([...extracted.rest, this.log(powered)]);
+          }
         }
       }
     }

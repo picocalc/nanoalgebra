@@ -1324,6 +1324,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("3ln(2)"))).toBe("log(8)");
       expect(printNode(simplify("2ln(3)"))).toBe("log(9)");
 
+      expect(printNode(simplify("2/3 * ln(7)"))).toBe("log(49)/3");
+
       expect(printNode(simplify("ln(1/2)"))).toBe("-log(2)");
       expect(printNode(simplify("ln(1/7)"))).toBe("-log(7)");
       expect(printNode(simplify("-ln(7)"))).toBe("-log(7)");
