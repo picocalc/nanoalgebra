@@ -19,8 +19,9 @@ import {
   normalizeFraction,
   tryToFraction,
 } from "#lib/convert";
-import { isEqual, isNegateEqual } from "#lib/equality";
-import { Modulo, type DefinedNode, type TreeNode } from "#lib/nodes";
+import { isEqual } from "#lib/equality";
+import type { DefinedNode, TreeNode } from "#lib/nodes";
+import { Modulo } from "#lib/nodes";
 import {
   Add,
   Divide,
@@ -31,7 +32,6 @@ import {
   Subtract,
   Undefined,
 } from "#lib/nodes";
-import { lcm } from "#math/lcm";
 
 import type { Term } from "./ast";
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
@@ -45,7 +45,7 @@ import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
-import { tryRationalLog } from "./log";
+import { combineFactors, unpackBase } from "./factors";
 import {
   evaluateNumericBinary,
   evaluateNumericDivide,
@@ -229,7 +229,7 @@ export class Evaluator {
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
       return new Undefined(original);
     }
-    const unpacked = this.unpackBase(left);
+    const unpacked = unpackBase(this.ctx, left);
     if (
       unpacked.abs &&
       isOne(unpacked.exp) &&
@@ -452,187 +452,6 @@ export class Evaluator {
     );
   }
 
-  private unpackBase(node: TreeNode) {
-    const { base, exp } = getBaseAndExp(node);
-    const abs = isFunction(base, "abs") && this.domain.isReal(base.arg);
-    return { base: abs ? base.arg : base, exp, abs };
-  }
-
-  private packBase(base: TreeNode, exp: TreeNode, abs: boolean): TreeNode {
-    if (isZero(exp)) return ONE;
-    const target =
-      abs &&
-      !this.domain.isPositive(base) &&
-      !(this.domain.isReal(base) && isEvenInteger(exp))
-        ? new FunctionCall("abs", [base])
-        : base;
-    return this.power(target, exp);
-  }
-
-  private combineFactors(
-    leftFactors: readonly TreeNode[],
-    rightFactors: readonly TreeNode[],
-    isDivide = false,
-  ): { factors: TreeNode[]; remainingDen: TreeNode[]; changed: boolean } {
-    const used = Array.from<boolean>({ length: rightFactors.length }).fill(
-      false,
-    );
-    const factors: TreeNode[] = [];
-    let changed = false;
-
-    for (const leftFactor of leftFactors) {
-      let matched = false;
-      for (const [j, rightFactor] of rightFactors.entries()) {
-        if (used[j]) continue;
-        const merged = this.tryMergeFactorPair(
-          leftFactor,
-          rightFactor,
-          isDivide,
-        );
-        if (!merged) continue;
-        used[j] = true;
-        factors.push(...merged);
-        changed = matched = true;
-        break;
-      }
-      if (!matched) factors.push(leftFactor);
-    }
-
-    const remainingDen: TreeNode[] = [];
-    for (const [j, rightFactor] of rightFactors.entries()) {
-      if (!used[j]) (isDivide ? remainingDen : factors).push(rightFactor);
-    }
-    return { factors, remainingDen, changed };
-  }
-
-  private tryMergeFactorPair(
-    leftFactor: TreeNode,
-    rightFactor: TreeNode,
-    isDivide: boolean,
-  ): TreeNode[] | null {
-    const a = this.unpackBase(leftFactor);
-    const b = this.unpackBase(rightFactor);
-
-    const sameBase = isEqual(a.base, b.base);
-    const negBase = !sameBase && isNegateEqual(a.base, b.base);
-
-    if (sameBase || negBase) {
-      if (!isDivide && isComplexSum(this.ctx, a.base)) return null;
-
-      const bExp = isDivide ? negate(b.exp) : b.exp;
-
-      if (a.abs === b.abs) {
-        let negateResult = false;
-        if (negBase && !a.abs) {
-          const bIntExp = tryGetIntegerValue(b.exp);
-          if (bIntExp === null) return null;
-          negateResult = (bIntExp & 1n) !== 0n;
-        }
-        if (
-          !a.abs &&
-          (isZero(a.base) ||
-            (!this.domain.complex &&
-              !this.domain.isPositive(a.base) &&
-              (!isNumerical(a.exp) || !isNumerical(b.exp))))
-        ) {
-          return null;
-        }
-        const totalExp = this.add(a.exp, bExp);
-        if (isZero(totalExp)) return negateResult ? [MINUS_ONE] : [];
-        if (
-          !a.abs &&
-          this.domain.losesEvenRoot(a.base, totalExp, a.exp, b.exp)
-        ) {
-          const f1 = tryToFraction(a.exp);
-          const f2 = tryToFraction(b.exp);
-          const fTotal = tryToFraction(totalExp);
-          if (!f1 || !f2 || !fTotal) return null;
-          const rootDenom = lcm(f1.denominator, f2.denominator);
-          const outerExp = (fTotal.numerator * rootDenom) / fTotal.denominator;
-          const rootNode = this.power(a.base, normalizeFraction(1n, rootDenom));
-          const res = new Power(rootNode, new Integer(outerExp));
-          return negateResult ? [MINUS_ONE, res] : [res];
-        }
-        const packed = this.packBase(a.base, totalExp, a.abs);
-        if (
-          !isDivide &&
-          !negateResult &&
-          packed.type === "MULTIPLY" &&
-          isEqual(packed.left, leftFactor) &&
-          isEqual(packed.right, rightFactor)
-        ) {
-          return null;
-        }
-        return negateResult ? [MINUS_ONE, packed] : [packed];
-      }
-
-      const [uExp, absExp] = a.abs ? [bExp, a.exp] : [a.exp, bExp];
-      const n = tryGetIntegerValue(uExp);
-      const rem = n !== null ? n % 2n : 0n;
-      const even = n !== null ? n - rem : 0n;
-      if (even === 0n || (negBase && rem !== 0n)) return null;
-
-      const totalAbs = this.add(new Integer(even), absExp);
-      const merged: TreeNode[] = [];
-      if (rem !== 0n) {
-        merged.push(this.packBase(a.base, new Integer(rem), false));
-      }
-      if (!isZero(totalAbs)) {
-        merged.push(this.packBase(a.base, totalAbs, true));
-      }
-      return merged;
-    }
-
-    if (
-      isDivide &&
-      isEqual(a.exp, b.exp) &&
-      isFunction(a.base, "factorial") &&
-      isFunction(b.base, "factorial")
-    ) {
-      const n = tryGetIntegerValue(a.base.arg);
-      const m = tryGetIntegerValue(b.base.arg);
-      if (n !== null && m !== null && n >= 0n && m >= 0n) {
-        const diff = n > m ? n - m : m - n;
-        if (diff <= 4000) {
-          const [low, high] = n > m ? [m, n] : [n, m];
-          let prod = 1n;
-          for (let i = low + 1n; i <= high; i++) {
-            prod *= i;
-          }
-          const exp = n > m ? a.exp : negate(a.exp);
-          return [this.power(new Integer(prod), exp)];
-        }
-      }
-    }
-
-    if (
-      isDivide &&
-      isEqual(a.exp, b.exp) &&
-      isFunction(a.base, "log") &&
-      isFunction(b.base, "log")
-    ) {
-      const exact = tryRationalLog(a.base.arg, b.base.arg);
-      if (exact) return [this.power(exact, a.exp)];
-    }
-
-    if (
-      isNumerical(a.base) &&
-      isNumerical(b.base) &&
-      (!this.domain.isInteger(a.exp) || isOne(a.exp)) &&
-      isEqual(a.exp, b.exp) &&
-      !(isDivide && isZero(b.base)) &&
-      (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
-    ) {
-      const combinedBase = isDivide
-        ? evaluateNumericDivide(a.base, b.base)
-        : evaluateNumericMultiply(a.base, b.base);
-      if (!combinedBase) return null;
-      return [this.power(combinedBase, a.exp)];
-    }
-
-    return null;
-  }
-
   private tryMultiplySymbolic(
     left: DefinedNode,
     right: DefinedNode,
@@ -649,7 +468,7 @@ export class Evaluator {
     const t1 = extractFactors(left);
     const t2 = extractFactors(right);
 
-    const { factors, changed } = this.combineFactors(t1.parts, t2.parts);
+    const { factors, changed } = combineFactors(this.ctx, t1.parts, t2.parts);
     if (changed) return this.ctx.multiplyAll(factors);
 
     const allProductFactors = [...t1.parts, ...t2.parts];
@@ -780,7 +599,8 @@ export class Evaluator {
       return this.multiply(coeff, this.power(base, this.simplify(negate(exp))));
     }
 
-    const { factors, remainingDen, changed } = this.combineFactors(
+    const { factors, remainingDen, changed } = combineFactors(
+      this.ctx,
       num.factors,
       den.factors,
       true,

@@ -5,11 +5,9 @@ import {
 } from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import {
-  alignDecimals,
   negate,
   normalizeDecimal,
   normalizeFraction,
-  toDecimal,
   tryToFraction,
 } from "#lib/convert";
 import type { Fraction, NumericalNode } from "#lib/nodes";
@@ -17,6 +15,23 @@ import { Decimal, Multiply, FunctionCall, Integer, Power } from "#lib/nodes";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod, modPow } from "#math/modulo";
+
+function alignDecimals(
+  d1: Decimal,
+  d2: Decimal,
+): { c1: bigint; c2: bigint; exp: bigint } | null {
+  if (isAbovePowThreshold(10n, d1.exponent - d2.exponent)) return null;
+  const exp = d1.exponent < d2.exponent ? d1.exponent : d2.exponent;
+  return {
+    c1: d1.whole * 10n ** (d1.exponent - exp),
+    c2: d2.whole * 10n ** (d2.exponent - exp),
+    exp,
+  };
+}
+
+function toDecimal(node: Integer | Decimal): Decimal {
+  return node.type === "INTEGER" ? new Decimal(node.value, 0n) : node;
+}
 
 export function evaluateNumericFloorCeil(
   node: NumericalNode,
