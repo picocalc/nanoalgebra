@@ -308,6 +308,19 @@ export class Evaluator {
       if (this.domain.isReal(node.left) && isEvenInteger(node.right))
         return this.multiply(node.right, this.log(this.abs(node.left)));
     }
+    if (node.type === "MULTIPLY") {
+      const { coeff, factors } = extractFactors(node);
+      const parts = [coeff, ...factors];
+      if (parts.length > 1 && parts.every((p) => this.domain.isPositive(p))) {
+        const terms = addTerms(parts.flatMap((p) => extractTerms(this.log(p))));
+        if (
+          terms.length < parts.length ||
+          terms.some((t) => !isFunction(t.body, "log"))
+        ) {
+          return this.buildSum(terms);
+        }
+      }
+    }
     return original;
   }
 
@@ -668,28 +681,28 @@ export class Evaluator {
     if (!isOne(coeff) && !isNegativeOne(coeff)) {
       const extracted = this.extractLogFactor(allFactors);
       if (extracted) {
+        const arg = extracted.fn.arg;
+        const base = tryToFraction(arg) ?? arg;
         const frac = tryToFraction(coeff);
-        if (frac && frac.numerator !== 1n && frac.numerator !== -1n) {
-          const powered = this.power(
-            extracted.fn.arg,
-            new Integer(frac.numerator),
-          );
-          if (powered.type !== "POWER") {
-            return this.multiplyAll([
-              normalizeFraction(1n, frac.denominator),
-              ...extracted.rest,
-              this.log(powered),
-            ]);
-          }
-        } else {
-          const powered = this.power(extracted.fn.arg, coeff);
-          if (powered.type !== "POWER") {
-            return this.multiplyAll([...extracted.rest, this.log(powered)]);
-          }
+        const split = frac && frac.numerator !== 1n && frac.numerator !== -1n;
+        const outer = split ? normalizeFraction(1n, frac.denominator) : ONE;
+        const inner = split
+          ? new Integer(frac.numerator)
+          : (tryToFraction(coeff) ?? coeff);
+
+        const powered = this.power(base, inner);
+        if (
+          powered.type !== "POWER" &&
+          (powered.type !== "MULTIPLY" || !isNegativeNumber(inner))
+        ) {
+          return this.multiplyAll([
+            outer,
+            ...extracted.rest,
+            this.log(powered),
+          ]);
         }
       }
     }
-
     if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
 
     if (allFactors.length === 1) {
