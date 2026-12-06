@@ -35,6 +35,7 @@ import { lcm } from "#math/lcm";
 
 import type { Term } from "./ast";
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
+import { appendTerms, type EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
@@ -48,7 +49,12 @@ import {
   evaluateNumericPower,
   evaluatePowerMod,
 } from "./numeric";
-import { hasRadical, parseQuadraticSurd } from "./surds";
+import {
+  expandRadicalProduct,
+  hasRadical,
+  rationalizeRadicalDenominator,
+  tryDenestQuadraticSurd,
+} from "./radicals";
 
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
@@ -57,9 +63,23 @@ type ComplexPair = { re: TreeNode; im: TreeNode };
 
 export class Evaluator {
   private readonly domain: Domain;
+  private readonly ctx: EvalContext;
 
   constructor(options: Readonly<EvaluatorOptions> = {}) {
     this.domain = new Domain(options);
+    this.ctx = {
+      domain: this.domain,
+      simplify: (node) => this.simplify(node),
+      add: (l, r) => this.add(l, r),
+      subtract: (l, r) => this.subtract(l, r),
+      multiply: (l, r) => this.multiply(l, r),
+      divide: (l, r) => this.divide(l, r),
+      power: (l, r) => this.power(l, r),
+      sqrt: (node) => this.sqrt(node),
+      square: (node) => this.square(node),
+      multiplyAll: (nodes) => this.multiplyAll(nodes),
+      buildSum: (nodes) => this.buildSum(nodes),
+    };
   }
 
   public simplify(node: TreeNode): TreeNode {
@@ -370,7 +390,8 @@ export class Evaluator {
       if (intTerms.length > 0) {
         if (nonIntTerms.length === 0) return node;
         return this.simplify(
-          this.appendTerms(
+          appendTerms(
+            this.ctx,
             new FunctionCall(op, [this.buildSum(nonIntTerms)]),
             intTerms,
           ),
@@ -383,19 +404,7 @@ export class Evaluator {
   private buildSum(terms: readonly Term[]): TreeNode {
     const [first, ...rest] = terms;
     if (!first) return ZERO;
-    return this.appendTerms(this.multiply(first.coeff, first.body), rest);
-  }
-
-  private appendTerms(initial: TreeNode, terms: readonly Term[]): TreeNode {
-    let acc = initial;
-    for (const term of terms) {
-      if (isNegativeNumber(term.coeff)) {
-        acc = new Subtract(acc, this.multiply(negate(term.coeff), term.body));
-      } else {
-        acc = new Add(acc, this.multiply(term.coeff, term.body));
-      }
-    }
-    return acc;
+    return appendTerms(this.ctx, this.multiply(first.coeff, first.body), rest);
   }
 
   private tryAddSymbolic(
@@ -676,7 +685,7 @@ export class Evaluator {
       allProductFactors.some(isAddOrSubtract) &&
       allProductFactors.some(hasRadical)
     ) {
-      return this.expandRadicalProduct(allProductFactors);
+      return expandRadicalProduct(this.ctx, allProductFactors);
     }
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
@@ -767,87 +776,6 @@ export class Evaluator {
     return this.add(this.square(re), this.square(im));
   }
 
-  private expandRadicalProduct(factors: readonly TreeNode[]): TreeNode {
-    let terms: Term[] = [{ coeff: ONE, body: ONE }];
-
-    for (const factor of factors) {
-      const factorTerms = isAddOrSubtract(factor)
-        ? extractTerms(factor)
-        : [{ coeff: ONE, body: factor }];
-      const nextTerms: Term[] = [];
-
-      for (const a of terms) {
-        const aNode = this.multiply(a.coeff, a.body);
-        for (const b of factorTerms) {
-          const product = this.multiply(aNode, this.multiply(b.coeff, b.body));
-          nextTerms.push(...extractTerms(product));
-        }
-      }
-
-      terms = addTerms(nextTerms);
-    }
-
-    return this.buildSum(terms);
-  }
-
-  private rationalizeRadicalDenominator(
-    factor: TreeNode,
-  ): { conj: TreeNode; norm: TreeNode } | null {
-    if (!isAddOrSubtract(factor) || !hasRadical(factor)) return null;
-    const terms = extractTerms(factor);
-    if (terms.length !== 2) return null;
-
-    const u = this.multiply(terms[0]!.coeff, terms[0]!.body);
-    const v = this.multiply(terms[1]!.coeff, terms[1]!.body);
-    const norm = this.subtract(this.square(u), this.square(v));
-    if (isZero(norm) || hasRadical(norm)) return null;
-
-    const conj = this.subtract(u, v);
-    return { conj, norm };
-  }
-
-  private tryDenestQuadraticSurd(node: Add | Subtract): TreeNode | null {
-    const parsed = parseQuadraticSurd(node);
-    if (!parsed) return null;
-    const { a, b, c } = parsed;
-
-    const aSq = evaluateNumericPower(a, TWO);
-    const bSq = evaluateNumericPower(b, TWO);
-    if (!aSq || !bSq || !isNumerical(aSq) || !isNumerical(bSq)) return null;
-
-    const bSqC = evaluateNumericMultiply(bSq, c);
-    if (!bSqC) return null;
-
-    const disc = evaluateNumericBinary(aSq, bSqC, true);
-    if (!disc || isNegativeNumber(disc)) return null;
-
-    if (isNegativeNumber(a)) {
-      if (!this.domain.complex) return new Undefined(new Power(node, HALF));
-      const sum = this.buildSum(extractTerms(node, true));
-      if (!isAddOrSubtract(sum)) return null;
-      const inner = this.tryDenestQuadraticSurd(sum);
-      return inner ? this.multiply(inner, I) : null;
-    }
-
-    const d = evaluateNumericPower(disc, HALF);
-    if (!d || !isNumerical(d)) return null;
-
-    const sum = evaluateNumericBinary(a, d);
-    const diff = evaluateNumericBinary(a, d, true);
-    if (!sum || !diff) return null;
-
-    const x = evaluateNumericDivide(sum, TWO);
-    const y = evaluateNumericDivide(diff, TWO);
-    if (!x || !y) return null;
-
-    const sqrtX = this.sqrt(x);
-    const sqrtY = this.sqrt(y);
-
-    return isNegativeNumber(b)
-      ? this.subtract(sqrtX, sqrtY)
-      : this.add(sqrtX, sqrtY);
-  }
-
   private tryDivideSymbolic(
     left: DefinedNode,
     right: DefinedNode,
@@ -887,7 +815,7 @@ export class Evaluator {
     }
 
     for (const factor of den.factors) {
-      const rationalized = this.rationalizeRadicalDenominator(factor);
+      const rationalized = rationalizeRadicalDenominator(this.ctx, factor);
       if (rationalized) {
         const { conj, norm } = rationalized;
         const restDen = den.factors.filter((f) => f !== factor);
@@ -1021,7 +949,7 @@ export class Evaluator {
     if (isAddOrSubtract(left)) {
       const frac = tryToFraction(right);
       if (frac?.denominator === 2n) {
-        const denested = this.tryDenestQuadraticSurd(left);
+        const denested = tryDenestQuadraticSurd(this.ctx, left);
         if (denested) return this.power(denested, new Integer(frac.numerator));
       }
     }
