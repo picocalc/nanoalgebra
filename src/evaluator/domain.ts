@@ -2,6 +2,7 @@ import {
   isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
+  isMultiplyOrDivide,
   isNegativeNumber,
   isNumerical,
   isZero,
@@ -83,7 +84,7 @@ export class Domain {
     if (node.type === "SUBTRACT") {
       return this.isPositive(node.left) && this.isNegative(node.right);
     }
-    if (node.type === "MULTIPLY" || node.type === "DIVIDE") {
+    if (isMultiplyOrDivide(node)) {
       return (
         (this.isPositive(node.left) && this.isPositive(node.right)) ||
         (this.isNegative(node.left) && this.isNegative(node.right))
@@ -101,7 +102,7 @@ export class Domain {
     if (node.type === "SUBTRACT") {
       return this.isNegative(node.left) && this.isPositive(node.right);
     }
-    if (node.type === "MULTIPLY" || node.type === "DIVIDE") {
+    if (isMultiplyOrDivide(node)) {
       return (
         (this.isPositive(node.left) && this.isNegative(node.right)) ||
         (this.isNegative(node.left) && this.isPositive(node.right))

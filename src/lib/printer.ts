@@ -1,6 +1,7 @@
 import {
   isAbovePowThreshold,
   isAddOrSubtract,
+  isMultiplyOrDivide,
   isNegativeNumber,
   isNumerical,
 } from "./assertions";
@@ -32,9 +33,7 @@ function isRightAssociative(node: BinaryNode) {
 function startsWithNegSign(node: TreeNode): boolean {
   if (node.type === "UNDEFINED") return startsWithNegSign(node.node);
   if (isNegativeNumber(node)) return true;
-  if (node.type === "MULTIPLY" || node.type === "DIVIDE") {
-    return startsWithNegSign(node.left);
-  }
+  if (isMultiplyOrDivide(node)) return startsWithNegSign(node.left);
   return false;
 }
 

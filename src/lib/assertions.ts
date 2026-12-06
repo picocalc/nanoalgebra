@@ -2,7 +2,9 @@ import { powBitLength } from "bigint.bitlength";
 
 import type {
   Add,
+  Divide,
   FunctionCall,
+  Multiply,
   NumericalNode,
   Subtract,
   SymbolNode,
@@ -52,6 +54,10 @@ export function isE(node: TreeNode): node is SymbolNode<"e"> {
 
 export function isAddOrSubtract(node: TreeNode): node is Add | Subtract {
   return node.type === "ADD" || node.type === "SUBTRACT";
+}
+
+export function isMultiplyOrDivide(node: TreeNode): node is Multiply | Divide {
+  return node.type === "MULTIPLY" || node.type === "DIVIDE";
 }
 
 export function isFunction<Name extends string>(

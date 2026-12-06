@@ -35,6 +35,7 @@ import { lcm } from "#math/lcm";
 
 import type { Term } from "./ast";
 import {
+  addTerms,
   extractFactors,
   extractTerms,
   getBaseAndExp,
@@ -43,6 +44,7 @@ import {
 } from "./ast";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
+import { factorial } from "./factorial";
 import { tryRationalLog } from "./log";
 import {
   evaluateNumericBinary,
@@ -53,7 +55,6 @@ import {
   evaluateNumericPower,
   evaluatePowerMod,
 } from "./numeric";
-import { addTerms, factorial } from "./raw";
 import { parseQuadraticSurd } from "./surds";
 
 export { constants } from "./domain";
