@@ -17,7 +17,7 @@ import { lcm } from "#math/lcm";
 import { getBaseAndExp } from "./ast";
 import { isComplexSum } from "./complex";
 import type { EvalContext } from "./context";
-import { tryRationalLog } from "./log";
+import { tryRationalLog } from "./logarithms";
 import { evaluateNumericDivide, evaluateNumericMultiply } from "./numeric";
 
 export function unpackBase(

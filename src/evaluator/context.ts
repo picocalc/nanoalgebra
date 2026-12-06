@@ -9,7 +9,7 @@ import type { Domain } from "./domain";
 
 type ContextOptions = Pick<
   EvalContext,
-  "domain" | "add" | "subtract" | "multiply" | "divide" | "power"
+  "domain" | "add" | "subtract" | "multiply" | "divide" | "power" | "abs"
 >;
 
 export class EvalContext {
@@ -20,6 +20,7 @@ export class EvalContext {
   public readonly multiply: (left: TreeNode, right: TreeNode) => TreeNode;
   public readonly divide: (left: TreeNode, right: TreeNode) => TreeNode;
   public readonly power: (left: TreeNode, right: TreeNode) => TreeNode;
+  public readonly abs: (node: TreeNode) => TreeNode;
 
   constructor(ops: ContextOptions) {
     this.domain = ops.domain;
@@ -28,6 +29,7 @@ export class EvalContext {
     this.multiply = ops.multiply;
     this.divide = ops.divide;
     this.power = ops.power;
+    this.abs = ops.abs;
   }
 
   public square(node: TreeNode): TreeNode {

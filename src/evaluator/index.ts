@@ -46,6 +46,7 @@ import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
 import { combineFactors, unpackBase } from "./factors";
+import { combineLogTerms, evaluateLog, extractLogFactor } from "./logarithms";
 import {
   evaluateNumericBinary,
   evaluateNumericDivide,
@@ -78,6 +79,7 @@ export class Evaluator {
       multiply: (l, r) => this.multiply(l, r),
       divide: (l, r) => this.divide(l, r),
       power: (l, r) => this.power(l, r),
+      abs: (node) => this.abs(node),
     });
   }
 
@@ -112,10 +114,14 @@ export class Evaluator {
           return new Undefined(simplified);
         }
         if (name === "log" && args.length === 2) {
-          return this.divide(this.log(args[0]), this.log(args[1]!));
+          return this.divide(
+            evaluateLog(this.ctx, args[0]),
+            evaluateLog(this.ctx, args[1]!),
+          );
         }
         if (args.length !== 1) return simplified;
-        if (name === "ln" || name === "log") return this.log(args[0]);
+        if (name === "ln" || name === "log")
+          return evaluateLog(this.ctx, args[0]);
         if (name === "abs") return this.abs(args[0]);
         if (name === "sqrt") return this.ctx.sqrt(args[0]);
         if (name === "exp") return this.power(E, args[0]);
@@ -181,7 +187,13 @@ export class Evaluator {
       const evaluated = evaluateNumericBinary(left, right, subtract);
       if (evaluated) return evaluated;
     }
-    return this.tryAddSymbolic(left, right, subtract);
+
+    const terms = addTerms([
+      ...extractTerms(left),
+      ...extractTerms(right, subtract),
+    ]);
+
+    return combineLogTerms(this.ctx, terms);
   }
 
   private subtract(left: TreeNode, right: TreeNode): TreeNode {
@@ -277,7 +289,7 @@ export class Evaluator {
 
     if (isE(left) || hasBaseLog) {
       const { coeff, factors } = extractFactors(expNum);
-      const extracted = this.extractLogFactor(factors);
+      const extracted = extractLogFactor(this.domain, factors);
       if (extracted) {
         const rest = this.ctx.multiplyAll([coeff, ...extracted.rest]);
         return this.power(extracted.fn.arg, rest);
@@ -285,18 +297,6 @@ export class Evaluator {
     }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
-  }
-
-  private extractLogFactor(
-    factors: readonly TreeNode[],
-  ): { fn: FunctionCall; rest: TreeNode[] } | null {
-    const fn = factors.find(
-      (f): f is FunctionCall =>
-        isFunction(f, "log") &&
-        (this.domain.complex || this.domain.isPositive(f.arg)),
-    );
-    if (!fn) return null;
-    return { fn, rest: factors.filter((f) => f !== fn) };
   }
 
   private abs(node: TreeNode): TreeNode {
@@ -319,37 +319,6 @@ export class Evaluator {
       if (parts) return this.ctx.sqrt(this.ctx.addSquares(parts.re, parts.im));
     }
     return new FunctionCall("abs", [node]);
-  }
-
-  private log(node: TreeNode): TreeNode {
-    const original = new FunctionCall("log", [node]);
-    if (isZero(node) || (this.domain.isNegative(node) && !this.domain.complex))
-      return new Undefined(original);
-    if (isOne(node)) return ZERO;
-    if (isE(node)) return ONE;
-    const frac = tryToFraction(node);
-    if (frac?.numerator === 1n && frac.denominator !== 1n) {
-      return negate(this.log(new Integer(frac.denominator)));
-    }
-    if (node.type === "POWER") {
-      if (this.domain.isPositive(node.left) && this.domain.isReal(node.right))
-        return this.multiply(node.right, this.log(node.left));
-      if (this.domain.isReal(node.left) && isEvenInteger(node.right))
-        return this.multiply(node.right, this.log(this.abs(node.left)));
-    }
-    if (node.type === "MULTIPLY") {
-      const { parts } = extractFactors(node);
-      if (parts.length > 1 && parts.every((p) => this.domain.isPositive(p))) {
-        const terms = addTerms(parts.flatMap((p) => extractTerms(this.log(p))));
-        if (
-          terms.length < parts.length ||
-          terms.some((t) => !isFunction(t.body, "log"))
-        ) {
-          return this.combineLogTerms(terms);
-        }
-      }
-    }
-    return original;
   }
 
   private evaluateFloorCeil(node: TreeNode, op: "floor" | "ceil"): TreeNode {
@@ -389,67 +358,6 @@ export class Evaluator {
       }
     }
     return new FunctionCall(op, [node]);
-  }
-
-  private tryAddSymbolic(
-    left: TreeNode,
-    right: TreeNode,
-    subtract = false,
-  ): TreeNode {
-    const terms = addTerms([
-      ...extractTerms(left),
-      ...extractTerms(right, subtract),
-    ]);
-
-    return this.combineLogTerms(terms);
-  }
-
-  private combineLogTerms(terms: Term[]): TreeNode {
-    const posArgs: TreeNode[] = [];
-    const negArgs: TreeNode[] = [];
-    const otherTerms: Term[] = [];
-
-    for (const term of terms) {
-      if (
-        isFunction(term.body, "log") &&
-        this.domain.isPositive(term.body.arg)
-      ) {
-        if (isOne(term.coeff)) {
-          posArgs.push(term.body.arg);
-          continue;
-        }
-        if (isNegativeOne(term.coeff)) {
-          negArgs.push(term.body.arg);
-          continue;
-        }
-      }
-      otherTerms.push(term);
-    }
-
-    if (posArgs.length + negArgs.length < 2) {
-      return this.ctx.buildSum(terms);
-    }
-
-    if (posArgs.length === 0) {
-      const combined = this.log(this.ctx.multiplyAll(negArgs));
-      if (combined.type === "UNDEFINED") return combined;
-      return this.ctx.buildSum(
-        addTerms([...otherTerms, ...extractTerms(combined, true)]),
-      );
-    }
-
-    const num = this.ctx.multiplyAll(posArgs);
-    const arg =
-      negArgs.length > 0
-        ? this.divide(num, this.ctx.multiplyAll(negArgs))
-        : num;
-
-    const combined = this.log(arg);
-    if (combined.type === "UNDEFINED") return combined;
-
-    return this.ctx.buildSum(
-      addTerms([...otherTerms, ...extractTerms(combined)]),
-    );
   }
 
   private tryMultiplySymbolic(
@@ -499,7 +407,7 @@ export class Evaluator {
     const allFactors = [...t1.factors, ...t2.factors];
 
     if (!isOne(coeff) && !isNegativeOne(coeff)) {
-      const extracted = this.extractLogFactor(allFactors);
+      const extracted = extractLogFactor(this.domain, allFactors);
       if (extracted && isNumerical(extracted.fn.arg)) {
         const arg = extracted.fn.arg;
         const base = tryToFraction(arg) ?? arg;
@@ -514,7 +422,7 @@ export class Evaluator {
           return this.ctx.multiplyAll([
             outer,
             ...extracted.rest,
-            this.log(powered),
+            evaluateLog(this.ctx, powered),
           ]);
         }
       }
