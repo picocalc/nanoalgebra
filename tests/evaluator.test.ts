@@ -1630,21 +1630,27 @@ describe("evaluate", () => {
       expect(printNode(simplify("e^(ln(2) * z)", options))).toBe("2^z");
     });
 
-    it("handles re, im and conj functions", () => {
+    it("handles re, im and conj functions in complex domain", () => {
       expect(printNode(simplify("re(3)", options))).toBe("3");
       expect(printNode(simplify("re(4i)", options))).toBe("0");
       expect(printNode(simplify("re(3 + 4i)", options))).toBe("3");
       expect(printNode(simplify("re(z)", options))).toBe("re(z)");
+      expect(printNode(simplify("re(-z)", options))).toBe("-re(z)");
+      expect(printNode(simplify("re(2z)", options))).toBe("2re(z)");
 
       expect(printNode(simplify("im(3)", options))).toBe("0");
       expect(printNode(simplify("im(4i)", options))).toBe("4");
       expect(printNode(simplify("im(3 + 4i)", options))).toBe("4");
       expect(printNode(simplify("im(z)", options))).toBe("im(z)");
+      expect(printNode(simplify("im(-z)", options))).toBe("-im(z)");
+      expect(printNode(simplify("im(2z)", options))).toBe("2im(z)");
 
       expect(printNode(simplify("conj(3)", options))).toBe("3");
       expect(printNode(simplify("conj(4i)", options))).toBe("-4i");
       expect(printNode(simplify("conj(3 + 4i)", options))).toBe("3 - 4i");
       expect(printNode(simplify("conj(z)", options))).toBe("conj(z)");
+      expect(printNode(simplify("conj(-z)", options))).toBe("-conj(z)");
+      expect(printNode(simplify("conj(2z)", options))).toBe("2conj(z)");
 
       expect(printNode(simplify("re(re(z))", options))).toBe("re(z)");
       expect(printNode(simplify("re(im(z))", options))).toBe("im(z)");
@@ -1657,9 +1663,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("conj(re(z))", options))).toBe("re(z)");
       expect(printNode(simplify("conj(im(z))", options))).toBe("im(z)");
       expect(printNode(simplify("conj(conj(z))", options))).toBe("z");
+
+      expect(printNode(simplify("im(-conj(z))", options))).toBe("im(z)");
+      expect(printNode(simplify("conj(-conj(z))", options))).toBe("-z");
     });
 
-    it("handles re, im and conj functions with abs function", () => {
+    it("handles re, im and conj functions with abs function in complex domain", () => {
       expect(printNode(simplify("re(abs(z))", options))).toBe("abs(z)");
       expect(printNode(simplify("im(abs(z))", options))).toBe("0");
       expect(printNode(simplify("conj(abs(z))", options))).toBe("abs(z)");

@@ -1,4 +1,10 @@
-import { isAddOrSubtract, isFunction, isI, isZero } from "#lib/assertions";
+import {
+  isAddOrSubtract,
+  isFunction,
+  isI,
+  isOne,
+  isZero,
+} from "#lib/assertions";
 import { I, ONE, ZERO } from "#lib/constants";
 import type { Add, Subtract, TreeNode } from "#lib/nodes";
 import { FunctionCall } from "#lib/nodes";
@@ -76,20 +82,34 @@ export function multiplyComplex(
 
 export function evaluateRe(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return evaluateRe(ctx, node.arg);
-  const parts = toComplexParts(ctx, node);
-  if (parts) return parts.re;
-  return new FunctionCall("re", [node]);
+  if (node.type === "MULTIPLY") {
+    const { coeff, factors } = extractFactors(node);
+    if (!isOne(coeff)) {
+      return ctx.multiply(coeff, evaluateRe(ctx, ctx.multiplyAll(factors)));
+    }
+  }
+  return toComplexParts(ctx, node)?.re ?? new FunctionCall("re", [node]);
 }
 
 export function evaluateIm(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return ctx.negate(evaluateIm(ctx, node.arg));
-  const parts = toComplexParts(ctx, node);
-  if (parts) return parts.im;
-  return new FunctionCall("im", [node]);
+  if (node.type === "MULTIPLY") {
+    const { coeff, factors } = extractFactors(node);
+    if (!isOne(coeff)) {
+      return ctx.multiply(coeff, evaluateIm(ctx, ctx.multiplyAll(factors)));
+    }
+  }
+  return toComplexParts(ctx, node)?.im ?? new FunctionCall("im", [node]);
 }
 
 export function evaluateConj(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return node.arg;
+  if (node.type === "MULTIPLY") {
+    const { coeff, factors } = extractFactors(node);
+    if (!isOne(coeff)) {
+      return ctx.multiply(coeff, evaluateConj(ctx, ctx.multiplyAll(factors)));
+    }
+  }
   const parts = toComplexParts(ctx, node);
   if (parts) return conjugateComplex(ctx, parts);
   return new FunctionCall("conj", [node]);
