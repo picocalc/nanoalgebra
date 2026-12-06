@@ -35,6 +35,12 @@ import { lcm } from "#math/lcm";
 
 import type { Term } from "./ast";
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
+import {
+  buildComplex,
+  isComplexSum,
+  multiplyComplex,
+  toComplexParts,
+} from "./complex";
 import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
@@ -59,8 +65,6 @@ import {
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
 
-type ComplexPair = { re: TreeNode; im: TreeNode };
-
 export class Evaluator {
   private readonly domain: Domain;
   private readonly ctx: EvalContext;
@@ -69,7 +73,6 @@ export class Evaluator {
     this.domain = new Domain(options);
     this.ctx = new EvalContext({
       domain: this.domain,
-      simplify: (node) => this.simplify(node),
       add: (l, r) => this.add(l, r),
       subtract: (l, r) => this.subtract(l, r),
       multiply: (l, r) => this.multiply(l, r),
@@ -312,8 +315,8 @@ export class Evaluator {
       return this.divide(this.abs(node.left), this.abs(node.right));
     }
     if (this.domain.complex && isAddOrSubtract(node)) {
-      const parts = this.toComplexParts(node);
-      if (parts) return this.ctx.sqrt(this.ctx.addSqaures(parts.re, parts.im));
+      const parts = toComplexParts(this.ctx, node);
+      if (parts) return this.ctx.sqrt(this.ctx.addSquares(parts.re, parts.im));
     }
     return new FunctionCall("abs", [node]);
   }
@@ -514,7 +517,7 @@ export class Evaluator {
     const negBase = !sameBase && isNegateEqual(a.base, b.base);
 
     if (sameBase || negBase) {
-      if (!isDivide && this.isComplexSum(a.base)) return null;
+      if (!isDivide && isComplexSum(this.ctx, a.base)) return null;
 
       const bExp = isDivide ? negate(b.exp) : b.exp;
 
@@ -653,12 +656,14 @@ export class Evaluator {
 
     if (
       this.domain.complex &&
-      allProductFactors.some((f) => this.isComplexSum(f))
+      allProductFactors.some((f) => isComplexSum(this.ctx, f))
     ) {
-      const parts = allProductFactors.map((f) => this.toComplexParts(f));
+      const parts = allProductFactors.map((f) => toComplexParts(this.ctx, f));
       if (parts.every((p) => !!p)) {
-        const product = parts.reduce((acc, p) => this.multiplyComplex(acc, p));
-        return this.buildComplex(product.re, product.im);
+        const product = parts.reduce((acc, p) =>
+          multiplyComplex(this.ctx, acc, p),
+        );
+        return buildComplex(this.ctx, product.re, product.im);
       }
     }
 
@@ -708,54 +713,6 @@ export class Evaluator {
     return this.ctx.multiplyAll([coeff, ...allFactors]);
   }
 
-  private toComplexParts(node: TreeNode): ComplexPair | null {
-    if (isI(node)) return { re: ZERO, im: ONE };
-    if (this.domain.isReal(node)) return { re: node, im: ZERO };
-
-    if (!isAddOrSubtract(node)) return null;
-    const real: Term[] = [];
-    const imag: Term[] = [];
-
-    for (const term of extractTerms(node)) {
-      const { factors } = extractFactors(term.body);
-      const iFactors = factors.filter(isI);
-      if (iFactors.length === 1) {
-        const nonIFactors = factors.filter((f) => !isI(f));
-        imag.push({
-          coeff: term.coeff,
-          body: this.ctx.multiplyAll(nonIFactors),
-        });
-      } else if (iFactors.length === 0) {
-        real.push(term);
-      }
-    }
-
-    if (imag.length === 0) return null;
-    const re = this.ctx.buildSum(real);
-    const im = this.ctx.buildSum(imag);
-    return this.domain.isReal(re) && this.domain.isReal(im) ? { re, im } : null;
-  }
-
-  private isComplexSum(node: TreeNode): node is Add | Subtract {
-    return isAddOrSubtract(node) && this.toComplexParts(node) !== null;
-  }
-
-  private buildComplex(re: TreeNode, im: TreeNode): TreeNode {
-    if (isZero(im)) return re;
-    const imag = this.multiply(im, I);
-    if (isZero(re)) return imag;
-    return this.tryAddSymbolic(re, imag);
-  }
-
-  private multiplyComplex(a: ComplexPair, b: ComplexPair): ComplexPair {
-    const ac = this.multiply(a.re, b.re);
-    const bd = this.multiply(a.im, b.im);
-    const ad = this.multiply(a.re, b.im);
-    const bc = this.multiply(a.im, b.re);
-
-    return { re: this.subtract(ac, bd), im: this.add(ad, bc) };
-  }
-
   private tryDivideSymbolic(
     left: DefinedNode,
     right: DefinedNode,
@@ -783,12 +740,12 @@ export class Evaluator {
     }
 
     const complexDenFactor = this.domain.complex
-      ? den.factors.find((f) => this.isComplexSum(f))
+      ? den.factors.find((f) => isComplexSum(this.ctx, f))
       : undefined;
     if (complexDenFactor) {
-      const parts = this.toComplexParts(complexDenFactor)!;
-      const conj = this.buildComplex(parts.re, negate(parts.im));
-      const normSq = this.ctx.addSqaures(parts.re, parts.im);
+      const parts = toComplexParts(this.ctx, complexDenFactor)!;
+      const conj = buildComplex(this.ctx, parts.re, negate(parts.im));
+      const normSq = this.ctx.addSquares(parts.re, parts.im);
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
       const newDen = this.ctx.multiplyAll([den.coeff, normSq, ...restDen]);
       return this.divide(this.multiply(left, conj), newDen);
