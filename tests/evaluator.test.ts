@@ -1096,6 +1096,14 @@ describe("evaluate", () => {
   });
 
   describe("functions", () => {
+    it("handles functions", () => {
+      const functions = new Set(["fn"]);
+      expect(printNode(simplify("fn(1 + 1)", { functions }))).toBe("fn(2)");
+      expect(printNode(simplify("fn(2 * 2, 5-3)", { functions }))).toBe(
+        "fn(4, 2)",
+      );
+    });
+
     it("handles sqrt function", () => {
       expect(printNode(simplify("sqrt(pi)"))).toBe("pi^(1/2)");
       expect(printNode(simplify("sqrt(pi^2)"))).toBe("pi");
@@ -1414,12 +1422,15 @@ describe("evaluate", () => {
       expectUndefined("log(2, 1)").toMatchInlineSnapshot(`"log(2) / 0"`);
     });
 
-    it("handles functions", () => {
-      const functions = new Set(["fn"]);
-      expect(printNode(simplify("fn(1 + 1)", { functions }))).toBe("fn(2)");
-      expect(printNode(simplify("fn(2 * 2, 5-3)", { functions }))).toBe(
-        "fn(4, 2)",
-      );
+    it("handles re, im and conj functions", () => {
+      expect(printNode(simplify("re(3)"))).toBe("3");
+      expect(printNode(simplify("re(x)"))).toBe("x");
+
+      expect(printNode(simplify("im(3)"))).toBe("0");
+      expect(printNode(simplify("im(x)"))).toBe("0");
+
+      expect(printNode(simplify("conj(3)"))).toBe("3");
+      expect(printNode(simplify("conj(x)"))).toBe("x");
     });
   });
 
@@ -1605,7 +1616,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(sqrt(x))", realXOptions))).toBe("x^(1/2)");
     });
 
-    it("handles ln, log and exp functions function in complex domain", () => {
+    it("handles ln, log and exp functions in complex domain", () => {
       expect(printNode(simplify("exp(ln(z))", options))).toBe("z");
       expect(printNode(simplify("ln(exp(z))", options))).toBe("log(e^z)");
 
@@ -1617,6 +1628,23 @@ describe("evaluate", () => {
       expect(printNode(simplify("ln(exp(-2))", options))).toBe("-2");
 
       expect(printNode(simplify("e^(ln(2) * z)", options))).toBe("2^z");
+    });
+
+    it("handles re, im and conj functions", () => {
+      expect(printNode(simplify("re(3)", options))).toBe("3");
+      expect(printNode(simplify("re(4i)", options))).toBe("0");
+      expect(printNode(simplify("re(3 + 4i)", options))).toBe("3");
+      expect(printNode(simplify("re(z)", options))).toBe("re(z)");
+
+      expect(printNode(simplify("im(3)", options))).toBe("0");
+      expect(printNode(simplify("im(4i)", options))).toBe("4");
+      expect(printNode(simplify("im(3 + 4i)", options))).toBe("4");
+      expect(printNode(simplify("im(z)", options))).toBe("im(z)");
+
+      expect(printNode(simplify("conj(3)", options))).toBe("3");
+      expect(printNode(simplify("conj(4i)", options))).toBe("-4i");
+      expect(printNode(simplify("conj(3 + 4i)", options))).toBe("3 - 4i");
+      expect(printNode(simplify("conj(z)", options))).toBe("conj(z)");
     });
   });
 });

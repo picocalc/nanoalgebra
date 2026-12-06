@@ -35,6 +35,10 @@ import {
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import {
   buildComplex,
+  conjugateComplex,
+  evaluateConj,
+  evaluateIm,
+  evaluateRe,
   isComplexSum,
   multiplyComplex,
   toComplexParts,
@@ -121,6 +125,9 @@ export class Evaluator {
         if (name === "ln" || name === "log")
           return evaluateLog(this.ctx, args[0]);
         if (name === "abs") return this.abs(args[0]);
+        if (name === "re") return evaluateRe(this.ctx, args[0]);
+        if (name === "im") return evaluateIm(this.ctx, args[0]);
+        if (name === "conj") return evaluateConj(this.ctx, args[0]);
         if (name === "sqrt") return this.ctx.sqrt(args[0]);
         if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
@@ -294,6 +301,7 @@ export class Evaluator {
 
   private abs(node: TreeNode): TreeNode {
     if (isI(node)) return ONE;
+    if (isFunction(node, "conj")) return this.abs(node.arg);
     if (this.domain.isPositive(node)) return node;
     if (this.domain.isNegative(node)) return this.ctx.negate(node);
     if (node.type === "POWER" && this.domain.isReal(node.right)) {
@@ -424,7 +432,7 @@ export class Evaluator {
       : undefined;
     if (complexDenFactor) {
       const parts = toComplexParts(this.ctx, complexDenFactor)!;
-      const conj = buildComplex(this.ctx, parts.re, negate(parts.im));
+      const conj = conjugateComplex(this.ctx, parts);
       const normSq = this.ctx.addSquares(parts.re, parts.im);
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
       const newDen = this.ctx.multiplyAll([den.coeff, normSq, ...restDen]);

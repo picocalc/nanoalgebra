@@ -1,6 +1,7 @@
 import { isAddOrSubtract, isI, isZero } from "#lib/assertions";
 import { I, ONE, ZERO } from "#lib/constants";
 import type { Add, Subtract, TreeNode } from "#lib/nodes";
+import { FunctionCall } from "#lib/nodes";
 
 import type { Term } from "./ast";
 import { extractFactors, extractTerms } from "./ast";
@@ -15,17 +16,16 @@ export function toComplexParts(
   if (isI(node)) return { re: ZERO, im: ONE };
   if (ctx.domain.isReal(node)) return { re: node, im: ZERO };
 
-  if (!isAddOrSubtract(node)) return null;
   const real: Term[] = [];
   const imag: Term[] = [];
 
   for (const term of extractTerms(node)) {
     const { factors } = extractFactors(term.body);
-    const iFactors = factors.filter(isI);
-    if (iFactors.length === 1) {
-      const nonIFactors = factors.filter((f) => !isI(f));
+    const i = factors.findIndex(isI);
+    if (i !== -1) {
+      const nonIFactors = factors.toSpliced(i, 1);
       imag.push({ coeff: term.coeff, body: ctx.multiplyAll(nonIFactors) });
-    } else if (iFactors.length === 0) {
+    } else {
       real.push(term);
     }
   }
@@ -54,6 +54,13 @@ export function buildComplex(
   return ctx.add(re, imag);
 }
 
+export function conjugateComplex(
+  ctx: EvalContext,
+  pair: ComplexPair,
+): TreeNode {
+  return buildComplex(ctx, pair.re, ctx.negate(pair.im));
+}
+
 export function multiplyComplex(
   ctx: EvalContext,
   a: ComplexPair,
@@ -65,4 +72,22 @@ export function multiplyComplex(
   const bc = ctx.multiply(a.im, b.re);
 
   return { re: ctx.subtract(ac, bd), im: ctx.add(ad, bc) };
+}
+
+export function evaluateRe(ctx: EvalContext, node: TreeNode): TreeNode {
+  const parts = toComplexParts(ctx, node);
+  if (parts) return parts.re;
+  return new FunctionCall("re", [node]);
+}
+
+export function evaluateIm(ctx: EvalContext, node: TreeNode): TreeNode {
+  const parts = toComplexParts(ctx, node);
+  if (parts) return parts.im;
+  return new FunctionCall("im", [node]);
+}
+
+export function evaluateConj(ctx: EvalContext, node: TreeNode): TreeNode {
+  const parts = toComplexParts(ctx, node);
+  if (parts) return conjugateComplex(ctx, parts);
+  return new FunctionCall("conj", [node]);
 }
