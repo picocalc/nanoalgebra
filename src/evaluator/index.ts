@@ -263,8 +263,7 @@ export class Evaluator {
         if (exp && exp.denominator !== 1n) {
           const mag = this.power(negate(left), right);
           if (exp.denominator === 2n) {
-            const c =
-              (exp.numerator & 3n) === 3n ? this.simplify(negate(mag)) : mag;
+            const c = (exp.numerator & 3n) === 3n ? this.ctx.negate(mag) : mag;
             return this.multiply(c, I);
           }
           if (isNegativeOne(left)) return original;
@@ -298,7 +297,7 @@ export class Evaluator {
     if (isNumerical(node)) return isNegativeNumber(node) ? negate(node) : node;
     if (isI(node)) return ONE;
     if (this.domain.isPositive(node)) return node;
-    if (this.domain.isNegative(node)) return this.simplify(negate(node));
+    if (this.domain.isNegative(node)) return this.ctx.negate(node);
     if (node.type === "POWER" && this.domain.isReal(node.right)) {
       return this.power(this.abs(node.left), node.right);
     }
@@ -460,7 +459,7 @@ export class Evaluator {
       if (!coeff) return null;
 
       const { base, exp } = getBaseAndExp(factor);
-      return this.multiply(coeff, this.power(base, this.simplify(negate(exp))));
+      return this.multiply(coeff, this.power(base, this.ctx.negate(exp)));
     }
 
     const { factors, remainingDen, changed } = combineFactors(
@@ -493,7 +492,7 @@ export class Evaluator {
         case 2n:
           return MINUS_ONE;
         default:
-          return negate(left);
+          return new Multiply(MINUS_ONE, left);
       }
     }
 

@@ -1,5 +1,5 @@
 import { isNegativeNumber } from "#lib/assertions";
-import { HALF, ONE, TWO, ZERO } from "#lib/constants";
+import { HALF, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
 import { negate } from "#lib/convert";
 import type { TreeNode } from "#lib/nodes";
 import { Add, Subtract } from "#lib/nodes";
@@ -30,6 +30,10 @@ export class EvalContext {
     this.divide = ops.divide;
     this.power = ops.power;
     this.abs = ops.abs;
+  }
+
+  public negate(node: TreeNode): TreeNode {
+    return this.multiply(MINUS_ONE, node);
   }
 
   public square(node: TreeNode): TreeNode {
