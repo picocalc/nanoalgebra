@@ -215,7 +215,7 @@ export function evaluatePowerMod(
   return new Integer(floorMod(rem, mod));
 }
 
-function evaluateIntegerPower(
+export function evaluateIntegerPower(
   base: NumericalNode,
   exp: bigint,
 ): NumericalNode | Power {

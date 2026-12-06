@@ -16,6 +16,7 @@ import type { Term } from "./ast";
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import type { EvalContext } from "./context";
 import {
+  evaluateIntegerPower,
   evaluateNumericBinary,
   evaluateNumericDivide,
   evaluateNumericMultiply,
@@ -118,9 +119,9 @@ export function tryDenestQuadraticSurd(
   if (!parsed) return null;
   const { a, b, c } = parsed;
 
-  const aSq = evaluateNumericPower(a, TWO);
-  const bSq = evaluateNumericPower(b, TWO);
-  if (!aSq || !bSq || !isNumerical(aSq) || !isNumerical(bSq)) return null;
+  const aSq = evaluateIntegerPower(a, 2n);
+  const bSq = evaluateIntegerPower(b, 2n);
+  if (!isNumerical(aSq) || !isNumerical(bSq)) return null;
 
   const bSqC = evaluateNumericMultiply(bSq, c);
   if (!bSqC) return null;

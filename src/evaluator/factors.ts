@@ -1,5 +1,6 @@
 import {
   isEvenInteger,
+  isEvenRoot,
   isFunction,
   isNegativeNumber,
   isNumerical,
@@ -10,11 +11,11 @@ import {
 import { MINUS_ONE, ONE } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
-import type { TreeNode } from "#lib/nodes";
+import type { DefinedNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
 import { lcm } from "#math/lcm";
 
-import { getBaseAndExp } from "./ast";
+import { extractFactors, getBaseAndExp } from "./ast";
 import { isComplexSum } from "./complex";
 import type { EvalContext } from "./context";
 import { tryRationalLog } from "./logarithms";
@@ -197,6 +198,81 @@ function tryMergeFactorPair(
       : evaluateNumericMultiply(a.base, b.base);
     if (!combinedBase) return null;
     return [ctx.power(combinedBase, a.exp)];
+  }
+
+  return null;
+}
+
+export function tryDistributePower(
+  ctx: EvalContext,
+  left: DefinedNode,
+  right: DefinedNode,
+  exp: bigint | null,
+): TreeNode | null {
+  if (left.type === "POWER") {
+    const base = left.left;
+    const innerExp = left.right;
+    const newExp = ctx.multiply(innerExp, right);
+
+    if (
+      ctx.domain.isReal(base) &&
+      isEvenInteger(innerExp) &&
+      isEvenRoot(right)
+    ) {
+      return ctx.power(ctx.abs(base), newExp);
+    }
+
+    if (
+      (ctx.domain.complex && !ctx.domain.isPositive(base) && !exp) ||
+      ctx.domain.losesEvenRoot(base, newExp, innerExp)
+    ) {
+      return null;
+    }
+
+    return ctx.power(base, newExp);
+  }
+
+  if (left.type === "MULTIPLY" && isNumerical(right)) {
+    const isUnrestricted = exp || (!ctx.domain.complex && !isEvenRoot(right));
+
+    const splittable: TreeNode[] = [];
+    const remaining: TreeNode[] = [];
+
+    for (const factor of extractFactors(left).parts) {
+      if (isUnrestricted || ctx.domain.isPositive(factor)) {
+        splittable.push(factor);
+      } else {
+        remaining.push(factor);
+      }
+    }
+
+    // At most one non-positive factor can still be split safely (e.g. (4x)^(1/2) -> 2x^(1/2))
+    if (remaining.length === 1) {
+      splittable.push(remaining.pop()!);
+    }
+
+    if (splittable.length > 0) {
+      const positiveCount = splittable.filter((f) =>
+        ctx.domain.isPositive(f),
+      ).length;
+      let simplifiedAny =
+        exp !== null ||
+        (splittable.length > 1 && positiveCount >= splittable.length - 1);
+
+      const powered = splittable.map((f) => {
+        const raw = new Power(f, right);
+        const res = ctx.power(f, right);
+        if (!isEqual(res, raw)) simplifiedAny = true;
+        return res;
+      });
+
+      if (simplifiedAny) {
+        if (remaining.length > 0) {
+          powered.push(ctx.power(ctx.multiplyAll(remaining), right));
+        }
+        return ctx.multiplyAll(powered);
+      }
+    }
   }
 
   return null;

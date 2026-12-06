@@ -1,7 +1,6 @@
 import {
   isAddOrSubtract,
   isE,
-  isEvenInteger,
   isEvenRoot,
   isFunction,
   isI,
@@ -44,7 +43,7 @@ import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
-import { combineFactors, unpackBase } from "./factors";
+import { combineFactors, tryDistributePower, unpackBase } from "./factors";
 import { combineLogTerms, evaluateLog, extractLogFactor } from "./logarithms";
 import {
   evaluateNumericBinary,
@@ -495,75 +494,8 @@ export class Evaluator {
       }
     }
 
-    if (left.type === "POWER") {
-      const innerBase = left.left;
-      const innerExp = left.right;
-      const newExp = this.multiply(innerExp, right);
-
-      if (
-        this.domain.isReal(innerBase) &&
-        isEvenInteger(innerExp) &&
-        isEvenRoot(right)
-      ) {
-        const base = this.domain.isPositive(innerBase)
-          ? innerBase
-          : this.abs(innerBase);
-        return this.power(base, newExp);
-      }
-
-      if (
-        (this.domain.complex && !this.domain.isPositive(innerBase) && !exp) ||
-        this.domain.losesEvenRoot(innerBase, newExp, innerExp)
-      ) {
-        return null;
-      }
-
-      return this.power(innerBase, newExp);
-    }
-
-    if (left.type === "MULTIPLY" && isNumerical(right)) {
-      const isUnrestricted =
-        exp !== null || (!this.domain.complex && !isEvenRoot(right));
-
-      const splittable: TreeNode[] = [];
-      const remaining: TreeNode[] = [];
-
-      for (const factor of extractFactors(left).parts) {
-        const canSplit = isUnrestricted || this.domain.isPositive(factor);
-        if (canSplit) {
-          splittable.push(factor);
-        } else {
-          remaining.push(factor);
-        }
-      }
-
-      // At most one non-positive factor can still be split safely (e.g. (4x)^(1/2) -> 2x^(1/2))
-      if (remaining.length === 1) {
-        splittable.push(remaining.pop()!);
-      }
-
-      if (splittable.length > 0) {
-        const positiveCount = splittable.filter((f) =>
-          this.domain.isPositive(f),
-        ).length;
-        let simplifiedAny =
-          exp !== null ||
-          (splittable.length > 1 && positiveCount >= splittable.length - 1);
-        const powered = splittable.map((f) => {
-          const raw = new Power(f, right);
-          const res = this.power(f, right);
-          if (!isEqual(res, raw)) simplifiedAny = true;
-          return res;
-        });
-
-        if (simplifiedAny) {
-          if (remaining.length > 0) {
-            powered.push(this.power(this.ctx.multiplyAll(remaining), right));
-          }
-          return this.ctx.multiplyAll(powered);
-        }
-      }
-    }
+    const distributed = tryDistributePower(this.ctx, left, right, exp);
+    if (distributed) return distributed;
 
     if (isAddOrSubtract(left)) {
       const frac = tryToFraction(right);
