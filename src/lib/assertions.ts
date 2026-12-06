@@ -2,7 +2,9 @@ import { powBitLength } from "bigint.bitlength";
 
 import type {
   Add,
+  Divide,
   FunctionCall,
+  Multiply,
   NumericalNode,
   Subtract,
   SymbolNode,
@@ -34,6 +36,11 @@ export function isNegativeOne(node: TreeNode): boolean {
   return false;
 }
 
+export function isHalf(node: TreeNode): boolean {
+  if (node.type === "FRACTION") return node.numerator * 2n === node.denominator;
+  return false;
+}
+
 export function isNumerical(node: TreeNode): node is NumericalNode {
   return (
     node.type === "INTEGER" ||
@@ -46,8 +53,16 @@ export function isI(node: TreeNode): node is SymbolNode<"i"> {
   return node.type === "SYMBOL" && node.name === "i";
 }
 
+export function isE(node: TreeNode): node is SymbolNode<"e"> {
+  return node.type === "SYMBOL" && node.name === "e";
+}
+
 export function isAddOrSubtract(node: TreeNode): node is Add | Subtract {
   return node.type === "ADD" || node.type === "SUBTRACT";
+}
+
+export function isMultiplyOrDivide(node: TreeNode): node is Multiply | Divide {
+  return node.type === "MULTIPLY" || node.type === "DIVIDE";
 }
 
 export function isFunction<Name extends string>(

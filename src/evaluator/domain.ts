@@ -2,6 +2,7 @@ import {
   isAddOrSubtract,
   isEvenInteger,
   isEvenRoot,
+  isMultiplyOrDivide,
   isNegativeNumber,
   isNumerical,
   isZero,
@@ -41,6 +42,7 @@ export class Domain {
     if (domain === "positive" || domain === "negative" || domain === "real") {
       return true;
     }
+    if (node.type === "FUNCTION" && node.name === "abs") return true;
     if (node.type === "MULTIPLY") {
       return this.isReal(node.left) && this.isReal(node.right);
     }
@@ -63,7 +65,7 @@ export class Domain {
         node.name === "ceil" ||
         node.name === "factorial"
       ) {
-        return this.isPositive(node.args[0]);
+        return this.isPositive(node.arg);
       }
     }
     if (node.type === "POWER") {
@@ -82,7 +84,7 @@ export class Domain {
     if (node.type === "SUBTRACT") {
       return this.isPositive(node.left) && this.isNegative(node.right);
     }
-    if (node.type === "MULTIPLY" || node.type === "DIVIDE") {
+    if (isMultiplyOrDivide(node)) {
       return (
         (this.isPositive(node.left) && this.isPositive(node.right)) ||
         (this.isNegative(node.left) && this.isNegative(node.right))
@@ -100,7 +102,7 @@ export class Domain {
     if (node.type === "SUBTRACT") {
       return this.isNegative(node.left) && this.isPositive(node.right);
     }
-    if (node.type === "MULTIPLY" || node.type === "DIVIDE") {
+    if (isMultiplyOrDivide(node)) {
       return (
         (this.isPositive(node.left) && this.isNegative(node.right)) ||
         (this.isNegative(node.left) && this.isPositive(node.right))
@@ -115,7 +117,7 @@ export class Domain {
     if (node.type === "FUNCTION" && node.args.length === 1) {
       if (node.name === "floor" || node.name === "ceil") return true;
       if (node.name === "abs" || node.name === "factorial") {
-        return this.isInteger(node.args[0]);
+        return this.isInteger(node.arg);
       }
     }
     if (isAddOrSubtract(node) || node.type === "MULTIPLY") {
@@ -127,6 +129,14 @@ export class Domain {
         this.isInteger(node.right) &&
         this.isPositive(node.right)
       );
+    }
+    return false;
+  }
+
+  public isEvenInteger(node: TreeNode): boolean {
+    if (isEvenInteger(node)) return true;
+    if (node.type === "MULTIPLY") {
+      return this.isEvenInteger(node.left) && this.isInteger(node.right);
     }
     return false;
   }
