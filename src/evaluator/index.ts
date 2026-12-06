@@ -311,7 +311,7 @@ export class Evaluator {
     }
     if (node.type === "MULTIPLY") {
       const { coeff, factors } = extractFactors(node);
-      const parts = [coeff, ...factors];
+      const parts = isOne(coeff) ? factors : [coeff, ...factors];
       if (parts.length > 1 && parts.every((p) => this.domain.isPositive(p))) {
         const terms = addTerms(parts.flatMap((p) => extractTerms(this.log(p))));
         if (

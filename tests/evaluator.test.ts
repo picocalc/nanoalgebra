@@ -1395,6 +1395,11 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("ln(a) + ln(b)"))).toBe("log(a) + log(b)");
 
+      expect(printNode(simplify("ln(pi) + ln(abs(x))"))).toBe(
+        "log(pi * abs(x))",
+      );
+      expect(printNode(simplify("ln(pi * abs(x))"))).toBe("log(pi * abs(x))");
+
       expect(printNode(simplify("ln(2e)"))).toBe("log(2) + 1");
       expect(printNode(simplify("ln(2e * pi)"))).toBe("1 + log(2pi)");
 
