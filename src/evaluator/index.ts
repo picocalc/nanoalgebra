@@ -318,7 +318,7 @@ export class Evaluator {
           terms.length < parts.length ||
           terms.some((t) => !isFunction(t.body, "log"))
         ) {
-          return this.buildSum(terms);
+          return this.combineLogTerms(terms);
         }
       }
     }

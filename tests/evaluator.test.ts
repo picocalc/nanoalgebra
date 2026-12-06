@@ -1395,6 +1395,9 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("ln(a) + ln(b)"))).toBe("log(a) + log(b)");
 
+      expect(printNode(simplify("ln(2e)"))).toBe("log(2) + 1");
+      expect(printNode(simplify("ln(2e * pi)"))).toBe("1 + log(2pi)");
+
       expectUndefined("log(8, -2)").toMatchInlineSnapshot(`"log(8) / log(-2)"`);
       expectUndefined("log(-8, 2)").toMatchInlineSnapshot(`"log(-8) / log(2)"`);
 
