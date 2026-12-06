@@ -107,7 +107,7 @@ export class Evaluator {
         if (args.length !== 1) return simplified;
         if (name === "ln" || name === "log") return this.log(args[0]);
         if (name === "abs") return this.abs(args[0]);
-        if (name === "sqrt") return this.power(args[0], HALF);
+        if (name === "sqrt") return this.sqrt(args[0]);
         if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
@@ -258,6 +258,10 @@ export class Evaluator {
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
   }
 
+  private sqrt(node: TreeNode): TreeNode {
+    return this.power(node, HALF);
+  }
+
   private extractLogFactor(
     factors: readonly TreeNode[],
   ): { fn: FunctionCall; rest: TreeNode[] } | null {
@@ -289,7 +293,7 @@ export class Evaluator {
     }
     if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = this.toComplexParts(node);
-      if (parts) return this.power(this.complexSquareSum(parts), HALF);
+      if (parts) return this.sqrt(this.complexSquareSum(parts));
     }
     return new FunctionCall("abs", [node]);
   }
@@ -831,8 +835,8 @@ export class Evaluator {
     const y = evaluateNumericDivide(diff, TWO);
     if (!x || !y) return null;
 
-    const sqrtX = this.power(x, HALF);
-    const sqrtY = this.power(y, HALF);
+    const sqrtX = this.sqrt(x);
+    const sqrtY = this.sqrt(y);
 
     return isNegativeNumber(b)
       ? this.simplify(new Subtract(sqrtX, sqrtY))
