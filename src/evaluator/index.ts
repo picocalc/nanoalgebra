@@ -21,12 +21,12 @@ import {
 } from "#lib/convert";
 import { isEqual } from "#lib/equality";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
-import { Modulo } from "#lib/nodes";
 import {
   Add,
   Divide,
   FunctionCall,
   Integer,
+  Modulo,
   Multiply,
   Power,
   Subtract,
