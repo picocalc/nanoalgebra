@@ -278,8 +278,8 @@ export class Evaluator {
       return this.power(this.abs(node.left), node.right);
     }
     if (node.type === "MULTIPLY") {
-      const { coeff, factors } = extractFactors(node);
-      return this.multiplyAll([coeff, ...factors].map((f) => this.abs(f)));
+      const { parts } = extractFactors(node);
+      return this.multiplyAll(parts.map((f) => this.abs(f)));
     }
     if (node.type === "DIVIDE") {
       return this.simplify(
@@ -310,8 +310,7 @@ export class Evaluator {
         return this.multiply(node.right, this.log(this.abs(node.left)));
     }
     if (node.type === "MULTIPLY") {
-      const { coeff, factors } = extractFactors(node);
-      const parts = isOne(coeff) ? factors : [coeff, ...factors];
+      const { parts } = extractFactors(node);
       if (parts.length > 1 && parts.every((p) => this.domain.isPositive(p))) {
         const terms = addTerms(parts.flatMap((p) => extractTerms(this.log(p))));
         if (
@@ -642,31 +641,22 @@ export class Evaluator {
     const t1 = extractFactors(left);
     const t2 = extractFactors(right);
 
-    const { factors, changed } = this.combineFactors(
-      isOne(t1.coeff) ? t1.factors : [t1.coeff, ...t1.factors],
-      isOne(t2.coeff) ? t2.factors : [t2.coeff, ...t2.factors],
-    );
+    const { factors, changed } = this.combineFactors(t1.parts, t2.parts);
     if (changed) return this.multiplyAll(factors);
 
-    if (this.domain.complex) {
-      const allFactors = [t1.coeff, ...t1.factors, t2.coeff, ...t2.factors];
-      if (allFactors.some((f) => this.isComplexSum(f))) {
-        const parts = allFactors.map((f) => this.toComplexParts(f));
-        if (parts.every((p) => !!p)) {
-          const product = parts.reduce((acc, p) =>
-            this.multiplyComplex(acc, p),
-          );
-          return this.buildComplex(product.re, product.im);
-        }
+    const allProductFactors = [...t1.parts, ...t2.parts];
+
+    if (
+      this.domain.complex &&
+      allProductFactors.some((f) => this.isComplexSum(f))
+    ) {
+      const parts = allProductFactors.map((f) => this.toComplexParts(f));
+      if (parts.every((p) => !!p)) {
+        const product = parts.reduce((acc, p) => this.multiplyComplex(acc, p));
+        return this.buildComplex(product.re, product.im);
       }
     }
 
-    const allProductFactors = [
-      t1.coeff,
-      ...t1.factors,
-      t2.coeff,
-      ...t2.factors,
-    ];
     if (
       allProductFactors.some(isAddOrSubtract) &&
       allProductFactors.some(hasRadical)
@@ -979,15 +969,13 @@ export class Evaluator {
     }
 
     if (left.type === "MULTIPLY" && isNumerical(right)) {
-      const { coeff, factors } = extractFactors(left);
       const isUnrestricted =
         exp !== null || (!this.domain.complex && !isEvenRoot(right));
 
-      const allFactors = isOne(coeff) ? factors : [coeff, ...factors];
       const splittable: TreeNode[] = [];
       const remaining: TreeNode[] = [];
 
-      for (const factor of allFactors) {
+      for (const factor of extractFactors(left).parts) {
         const canSplit = isUnrestricted || this.domain.isPositive(factor);
         if (canSplit) {
           splittable.push(factor);

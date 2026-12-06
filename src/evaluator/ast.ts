@@ -29,18 +29,19 @@ export function getBaseAndExp(node: TreeNode): {
   return { base: node, exp: ONE };
 }
 
-export function extractFactors(node: TreeNode): {
-  coeff: NumericalNode;
-  factors: TreeNode[];
-  body: TreeNode;
-} {
+export type Term = { coeff: NumericalNode; body: TreeNode };
+type Factor = Term & { factors: TreeNode[]; parts: TreeNode[] };
+
+export function extractFactors(node: TreeNode): Factor {
   if (node.type === "DECIMAL" && isAbovePowThreshold(10n, node.exponent)) {
     const coeff = new Integer(node.whole);
     const scale = normalizeDecimal(1n, node.exponent);
-    return { coeff, factors: [scale], body: scale };
+    const parts = isOne(coeff) ? [scale] : [coeff, scale];
+    return { coeff, factors: [scale], body: scale, parts };
   }
   if (isNumerical(node)) {
-    return { coeff: node, factors: [], body: ONE };
+    const parts = isOne(node) ? [] : [node];
+    return { coeff: node, factors: [], body: ONE, parts };
   }
   if (node.type === "MULTIPLY") {
     const left = extractFactors(node.left);
@@ -49,12 +50,12 @@ export function extractFactors(node: TreeNode): {
     const body = isOne(left.body)
       ? right.body
       : new Multiply(left.body, right.body);
-    return { coeff, factors: [...left.factors, ...right.factors], body };
+    const factors = [...left.factors, ...right.factors];
+    const parts = isOne(coeff) ? factors : [coeff, ...factors];
+    return { coeff, factors, body, parts };
   }
-  return { coeff: ONE, factors: [node], body: node };
+  return { coeff: ONE, factors: [node], body: node, parts: [node] };
 }
-
-export type Term = { coeff: NumericalNode; body: TreeNode };
 
 export function extractTerms(node: TreeNode, isSubtract = false): Term[] {
   if (node.type === "ADD") {
