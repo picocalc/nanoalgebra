@@ -1325,6 +1325,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("2ln(3)"))).toBe("log(9)");
 
       expect(printNode(simplify("2/3 * ln(7)"))).toBe("log(49)/3");
+      expect(printNode(simplify("3/2 * ln(7)"))).toBe("log(343)/2");
 
       expect(printNode(simplify("ln(1/2)"))).toBe("-log(2)");
       expect(printNode(simplify("ln(1/7)"))).toBe("-log(7)");
@@ -1382,12 +1383,13 @@ describe("evaluate", () => {
       expect(printNode(simplify("log(sqrt(2)/2)"))).toBe("-log(2)/2");
       expect(printNode(simplify("log(1/sqrt(2))"))).toBe("-log(2)/2");
       expect(printNode(simplify("log(1/2)/2"))).toBe("-log(2)/2");
-      expect(printNode(simplify("0.5log(0.5)"))).toBe("-log(2)/2");
+      expect(printNode(simplify("0.5log(0.5)"))).toBe("-0.5log(2)");
 
       expect(printNode(simplify("-log(sqrt(2)/2)"))).toBe("log(2)/2");
       expect(printNode(simplify("-log(1/sqrt(2))"))).toBe("log(2)/2");
       expect(printNode(simplify("-log(1/2)/2"))).toBe("log(2)/2");
-      expect(printNode(simplify("-0.5log(0.5)"))).toBe("log(2)/2");
+      expect(printNode(simplify("-0.5log(0.5)"))).toBe("0.5log(2)");
+      expect(printNode(simplify("log(0.5) * -0.5"))).toBe("0.5log(2)");
 
       expect(printNode(simplify("log(1, 2)"))).toBe("0");
 

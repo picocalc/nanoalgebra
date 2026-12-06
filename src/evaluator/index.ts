@@ -299,8 +299,9 @@ export class Evaluator {
       return new Undefined(original);
     if (isOne(node)) return ZERO;
     if (isE(node)) return ONE;
-    if (node.type === "FRACTION" && node.numerator === 1n) {
-      return negate(this.log(new Integer(node.denominator)));
+    const frac = tryToFraction(node);
+    if (frac?.numerator === 1n && frac.denominator !== 1n) {
+      return negate(this.log(new Integer(frac.denominator)));
     }
     if (node.type === "POWER") {
       if (this.domain.isPositive(node.left) && this.domain.isReal(node.right))
@@ -680,21 +681,17 @@ export class Evaluator {
 
     if (!isOne(coeff) && !isNegativeOne(coeff)) {
       const extracted = this.extractLogFactor(allFactors);
-      if (extracted) {
+      if (extracted && isNumerical(extracted.fn.arg)) {
         const arg = extracted.fn.arg;
         const base = tryToFraction(arg) ?? arg;
         const frac = tryToFraction(coeff);
-        const split = frac && frac.numerator !== 1n && frac.numerator !== -1n;
+        const split =
+          frac !== null && frac.numerator !== 1n && frac.numerator !== -1n;
         const outer = split ? normalizeFraction(1n, frac.denominator) : ONE;
-        const inner = split
-          ? new Integer(frac.numerator)
-          : (tryToFraction(coeff) ?? coeff);
+        const inner = split ? new Integer(frac.numerator) : (frac ?? coeff);
 
         const powered = this.power(base, inner);
-        if (
-          powered.type !== "POWER" &&
-          (powered.type !== "MULTIPLY" || !isNegativeNumber(inner))
-        ) {
+        if (isNumerical(powered)) {
           return this.multiplyAll([
             outer,
             ...extracted.rest,
