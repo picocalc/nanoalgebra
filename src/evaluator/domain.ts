@@ -42,7 +42,9 @@ export class Domain {
     if (domain === "positive" || domain === "negative" || domain === "real") {
       return true;
     }
-    if (node.type === "FUNCTION" && node.name === "abs") return true;
+    if (node.type === "FUNCTION") {
+      return node.name === "abs" || node.name === "re" || node.name === "im";
+    }
     if (node.type === "MULTIPLY") {
       return this.isReal(node.left) && this.isReal(node.right);
     }

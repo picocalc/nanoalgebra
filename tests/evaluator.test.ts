@@ -1645,6 +1645,28 @@ describe("evaluate", () => {
       expect(printNode(simplify("conj(4i)", options))).toBe("-4i");
       expect(printNode(simplify("conj(3 + 4i)", options))).toBe("3 - 4i");
       expect(printNode(simplify("conj(z)", options))).toBe("conj(z)");
+
+      expect(printNode(simplify("re(re(z))", options))).toBe("re(z)");
+      expect(printNode(simplify("re(im(z))", options))).toBe("im(z)");
+      expect(printNode(simplify("re(conj(z))", options))).toBe("re(z)");
+
+      expect(printNode(simplify("im(re(z))", options))).toBe("0");
+      expect(printNode(simplify("im(im(z))", options))).toBe("0");
+      expect(printNode(simplify("im(conj(z))", options))).toBe("-im(z)");
+
+      expect(printNode(simplify("conj(re(z))", options))).toBe("re(z)");
+      expect(printNode(simplify("conj(im(z))", options))).toBe("im(z)");
+      expect(printNode(simplify("conj(conj(z))", options))).toBe("z");
+    });
+
+    it("handles re, im and conj functions with abs function", () => {
+      expect(printNode(simplify("re(abs(z))", options))).toBe("abs(z)");
+      expect(printNode(simplify("im(abs(z))", options))).toBe("0");
+      expect(printNode(simplify("conj(abs(z))", options))).toBe("abs(z)");
+
+      expect(printNode(simplify("abs(re(z))", options))).toBe("abs(re(z))");
+      expect(printNode(simplify("abs(im(z))", options))).toBe("abs(im(z))");
+      expect(printNode(simplify("abs(conj(z))", options))).toBe("abs(z)");
     });
   });
 });
