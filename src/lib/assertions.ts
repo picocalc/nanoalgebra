@@ -36,6 +36,11 @@ export function isNegativeOne(node: TreeNode): boolean {
   return false;
 }
 
+export function isHalf(node: TreeNode): boolean {
+  if (node.type === "FRACTION") return node.numerator * 2n === node.denominator;
+  return false;
+}
+
 export function isNumerical(node: TreeNode): node is NumericalNode {
   return (
     node.type === "INTEGER" ||

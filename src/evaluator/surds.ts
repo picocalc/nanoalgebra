@@ -1,6 +1,4 @@
-import { isNegativeNumber, isNumerical, isOne } from "#lib/assertions";
-import { HALF } from "#lib/constants";
-import { isEqual } from "#lib/equality";
+import { isHalf, isNegativeNumber, isNumerical, isOne } from "#lib/assertions";
 import type { Add, NumericalNode, Subtract } from "#lib/nodes";
 
 import { extractFactors, extractTerms, getBaseAndExp } from "./ast";
@@ -28,7 +26,7 @@ export function parseQuadraticSurd(node: Add | Subtract): QuadraticSurd | null {
     if (!isNumerical(coeff) || factors.length !== 1) return null;
 
     const { base, exp } = getBaseAndExp(factors[0]!);
-    if (!isEqual(exp, HALF) || !isNumerical(base) || isNegativeNumber(base)) {
+    if (!isHalf(exp) || !isNumerical(base) || isNegativeNumber(base)) {
       return null;
     }
 
