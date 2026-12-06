@@ -12,7 +12,7 @@ import {
   isZero,
   tryGetIntegerValue,
 } from "#lib/assertions";
-import { E, HALF, I, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
+import { E, I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import {
   negate,
   normalizeDecimal,
@@ -35,7 +35,7 @@ import { lcm } from "#math/lcm";
 
 import type { Term } from "./ast";
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
-import { appendTerms, type EvalContext } from "./context";
+import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
@@ -67,7 +67,7 @@ export class Evaluator {
 
   constructor(options: Readonly<EvaluatorOptions> = {}) {
     this.domain = new Domain(options);
-    this.ctx = {
+    this.ctx = new EvalContext({
       domain: this.domain,
       simplify: (node) => this.simplify(node),
       add: (l, r) => this.add(l, r),
@@ -75,11 +75,7 @@ export class Evaluator {
       multiply: (l, r) => this.multiply(l, r),
       divide: (l, r) => this.divide(l, r),
       power: (l, r) => this.power(l, r),
-      sqrt: (node) => this.sqrt(node),
-      square: (node) => this.square(node),
-      multiplyAll: (nodes) => this.multiplyAll(nodes),
-      buildSum: (nodes) => this.buildSum(nodes),
-    };
+    });
   }
 
   public simplify(node: TreeNode): TreeNode {
@@ -118,7 +114,7 @@ export class Evaluator {
         if (args.length !== 1) return simplified;
         if (name === "ln" || name === "log") return this.log(args[0]);
         if (name === "abs") return this.abs(args[0]);
-        if (name === "sqrt") return this.sqrt(args[0]);
+        if (name === "sqrt") return this.ctx.sqrt(args[0]);
         if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
           return this.evaluateFloorCeil(args[0], name);
@@ -280,20 +276,12 @@ export class Evaluator {
       const { coeff, factors } = extractFactors(expNum);
       const extracted = this.extractLogFactor(factors);
       if (extracted) {
-        const rest = this.multiplyAll([coeff, ...extracted.rest]);
+        const rest = this.ctx.multiplyAll([coeff, ...extracted.rest]);
         return this.power(extracted.fn.arg, rest);
       }
     }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
-  }
-
-  private square(node: TreeNode): TreeNode {
-    return this.power(node, TWO);
-  }
-
-  private sqrt(node: TreeNode): TreeNode {
-    return this.power(node, HALF);
   }
 
   private extractLogFactor(
@@ -318,14 +306,14 @@ export class Evaluator {
     }
     if (node.type === "MULTIPLY") {
       const { parts } = extractFactors(node);
-      return this.multiplyAll(parts.map((f) => this.abs(f)));
+      return this.ctx.multiplyAll(parts.map((f) => this.abs(f)));
     }
     if (node.type === "DIVIDE") {
       return this.divide(this.abs(node.left), this.abs(node.right));
     }
     if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = this.toComplexParts(node);
-      if (parts) return this.sqrt(this.complexSquareSum(parts));
+      if (parts) return this.ctx.sqrt(this.ctx.addSqaures(parts.re, parts.im));
     }
     return new FunctionCall("abs", [node]);
   }
@@ -390,21 +378,14 @@ export class Evaluator {
       if (intTerms.length > 0) {
         if (nonIntTerms.length === 0) return node;
         return this.simplify(
-          appendTerms(
-            this.ctx,
-            new FunctionCall(op, [this.buildSum(nonIntTerms)]),
+          this.ctx.appendTerms(
+            new FunctionCall(op, [this.ctx.buildSum(nonIntTerms)]),
             intTerms,
           ),
         );
       }
     }
     return new FunctionCall(op, [node]);
-  }
-
-  private buildSum(terms: readonly Term[]): TreeNode {
-    const [first, ...rest] = terms;
-    if (!first) return ZERO;
-    return appendTerms(this.ctx, this.multiply(first.coeff, first.body), rest);
   }
 
   private tryAddSymbolic(
@@ -443,29 +424,29 @@ export class Evaluator {
     }
 
     if (posArgs.length + negArgs.length < 2) {
-      return this.buildSum(terms);
+      return this.ctx.buildSum(terms);
     }
 
     if (posArgs.length === 0) {
-      const combined = this.log(this.multiplyAll(negArgs));
+      const combined = this.log(this.ctx.multiplyAll(negArgs));
       if (combined.type === "UNDEFINED") return combined;
-      return this.buildSum(
+      return this.ctx.buildSum(
         addTerms([...otherTerms, ...extractTerms(combined, true)]),
       );
     }
 
-    const num = this.multiplyAll(posArgs);
+    const num = this.ctx.multiplyAll(posArgs);
     const arg =
-      negArgs.length > 0 ? this.divide(num, this.multiplyAll(negArgs)) : num;
+      negArgs.length > 0
+        ? this.divide(num, this.ctx.multiplyAll(negArgs))
+        : num;
 
     const combined = this.log(arg);
     if (combined.type === "UNDEFINED") return combined;
 
-    return this.buildSum(addTerms([...otherTerms, ...extractTerms(combined)]));
-  }
-
-  private multiplyAll(nodes: readonly TreeNode[]): TreeNode {
-    return nodes.reduce((acc, f) => this.multiply(acc, f), ONE);
+    return this.ctx.buildSum(
+      addTerms([...otherTerms, ...extractTerms(combined)]),
+    );
   }
 
   private unpackBase(node: TreeNode) {
@@ -666,7 +647,7 @@ export class Evaluator {
     const t2 = extractFactors(right);
 
     const { factors, changed } = this.combineFactors(t1.parts, t2.parts);
-    if (changed) return this.multiplyAll(factors);
+    if (changed) return this.ctx.multiplyAll(factors);
 
     const allProductFactors = [...t1.parts, ...t2.parts];
 
@@ -706,7 +687,7 @@ export class Evaluator {
 
         const powered = this.power(base, inner);
         if (isNumerical(powered)) {
-          return this.multiplyAll([
+          return this.ctx.multiplyAll([
             outer,
             ...extracted.rest,
             this.log(powered),
@@ -719,12 +700,12 @@ export class Evaluator {
     if (allFactors.length === 1) {
       const body = allFactors[0]!;
       if (isNegativeOne(coeff) && isAddOrSubtract(body)) {
-        return this.buildSum(extractTerms(body, true));
+        return this.ctx.buildSum(extractTerms(body, true));
       }
       return new Multiply(coeff, body);
     }
 
-    return this.multiplyAll([coeff, ...allFactors]);
+    return this.ctx.multiplyAll([coeff, ...allFactors]);
   }
 
   private toComplexParts(node: TreeNode): ComplexPair | null {
@@ -740,15 +721,18 @@ export class Evaluator {
       const iFactors = factors.filter(isI);
       if (iFactors.length === 1) {
         const nonIFactors = factors.filter((f) => !isI(f));
-        imag.push({ coeff: term.coeff, body: this.multiplyAll(nonIFactors) });
+        imag.push({
+          coeff: term.coeff,
+          body: this.ctx.multiplyAll(nonIFactors),
+        });
       } else if (iFactors.length === 0) {
         real.push(term);
       }
     }
 
     if (imag.length === 0) return null;
-    const re = this.buildSum(real);
-    const im = this.buildSum(imag);
+    const re = this.ctx.buildSum(real);
+    const im = this.ctx.buildSum(imag);
     return this.domain.isReal(re) && this.domain.isReal(im) ? { re, im } : null;
   }
 
@@ -770,10 +754,6 @@ export class Evaluator {
     const bc = this.multiply(a.im, b.re);
 
     return { re: this.subtract(ac, bd), im: this.add(ad, bc) };
-  }
-
-  private complexSquareSum({ re, im }: ComplexPair) {
-    return this.add(this.square(re), this.square(im));
   }
 
   private tryDivideSymbolic(
@@ -798,7 +778,7 @@ export class Evaluator {
       const { base, exp } = getBaseAndExp(iFactor);
       const invI = this.power(base, negate(exp));
       const restDen = den.factors.filter((f) => f !== iFactor);
-      const newDen = this.multiply(den.coeff, this.multiplyAll(restDen));
+      const newDen = this.multiply(den.coeff, this.ctx.multiplyAll(restDen));
       return this.divide(this.multiply(left, invI), newDen);
     }
 
@@ -808,9 +788,9 @@ export class Evaluator {
     if (complexDenFactor) {
       const parts = this.toComplexParts(complexDenFactor)!;
       const conj = this.buildComplex(parts.re, negate(parts.im));
-      const normSq = this.complexSquareSum(parts);
+      const normSq = this.ctx.addSqaures(parts.re, parts.im);
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
-      const newDen = this.multiplyAll([den.coeff, normSq, ...restDen]);
+      const newDen = this.ctx.multiplyAll([den.coeff, normSq, ...restDen]);
       return this.divide(this.multiply(left, conj), newDen);
     }
 
@@ -819,7 +799,7 @@ export class Evaluator {
       if (rationalized) {
         const { conj, norm } = rationalized;
         const restDen = den.factors.filter((f) => f !== factor);
-        const newDen = this.multiplyAll([den.coeff, norm, ...restDen]);
+        const newDen = this.ctx.multiplyAll([den.coeff, norm, ...restDen]);
         return this.divide(this.multiply(left, conj), newDen);
       }
     }
@@ -829,7 +809,7 @@ export class Evaluator {
         const termNode = this.multiply(term.coeff, term.body);
         return this.divide(termNode, right);
       });
-      return this.buildSum(addTerms(terms.flatMap((t) => extractTerms(t))));
+      return this.ctx.buildSum(addTerms(terms.flatMap((t) => extractTerms(t))));
     }
 
     if (num.factors.length === 0) {
@@ -854,8 +834,8 @@ export class Evaluator {
     if (!combined) return null;
     if (isZero(combined)) return ZERO;
 
-    const numNode = this.multiply(combined, this.multiplyAll(factors));
-    return this.divide(numNode, this.multiplyAll(remainingDen));
+    const numNode = this.multiply(combined, this.ctx.multiplyAll(factors));
+    return this.divide(numNode, this.ctx.multiplyAll(remainingDen));
   }
 
   private tryExponentiateSymbolic(
@@ -939,9 +919,9 @@ export class Evaluator {
 
         if (simplifiedAny) {
           if (remaining.length > 0) {
-            powered.push(this.power(this.multiplyAll(remaining), right));
+            powered.push(this.power(this.ctx.multiplyAll(remaining), right));
           }
-          return this.multiplyAll(powered);
+          return this.ctx.multiplyAll(powered);
         }
       }
     }
