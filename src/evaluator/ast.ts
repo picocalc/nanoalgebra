@@ -8,22 +8,9 @@ import { ONE } from "#lib/constants";
 import { negate, normalizeDecimal } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
-import { Divide, Integer, Modulo, Multiply } from "#lib/nodes";
+import { Integer, Multiply } from "#lib/nodes";
 
 import { evaluateNumericBinary, evaluateNumericMultiply } from "./numeric";
-
-export function rebuildBinary(
-  type: "DIVIDE" | "MOD",
-  left: TreeNode,
-  right: TreeNode,
-): Divide | Modulo {
-  switch (type) {
-    case "DIVIDE":
-      return new Divide(left, right);
-    case "MOD":
-      return new Modulo(left, right);
-  }
-}
 
 export function getBaseAndExp(node: TreeNode): {
   base: TreeNode;

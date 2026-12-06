@@ -356,7 +356,9 @@ describe("evaluate", () => {
       expectUndefined("0(1/0)").toMatchInlineSnapshot(`"0 * (1 / 0)"`);
       expectUndefined("0/0").toMatchInlineSnapshot(`"0 / 0"`);
       expectUndefined("0(0/0)").toMatchInlineSnapshot(`"0 * (0 / 0)"`);
+      expectUndefined("0 % (1 / 0)").toMatchInlineSnapshot(`"0 % (1 / 0)"`);
       expectUndefined("0 + 0/0").toMatchInlineSnapshot(`"0 + 0 / 0"`);
+      expectUndefined("0 - 0/0").toMatchInlineSnapshot(`"0 - 0 / 0"`);
       expectUndefined("0 * 1/0").toMatchInlineSnapshot(`"0 / 0"`);
       expectUndefined("1/0 * 0").toMatchInlineSnapshot(`"1 / 0 * 0"`);
       expectUndefined("(1/0)^-1").toMatchInlineSnapshot(`"(1 / 0)^-1"`);
