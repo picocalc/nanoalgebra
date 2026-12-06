@@ -61,22 +61,22 @@ export function evaluateNumericPair(
 export function evaluateNumericBinary(
   left: NumericalNode,
   right: NumericalNode,
-  op: "ADD" | "SUBTRACT",
+  subtract = false,
 ): NumericalNode | null {
   return evaluateNumericPair(
     left,
     right,
     (a, b) => [
-      op === "ADD"
-        ? a.numerator * b.denominator + b.numerator * a.denominator
-        : a.numerator * b.denominator - b.numerator * a.denominator,
+      subtract
+        ? a.numerator * b.denominator - b.numerator * a.denominator
+        : a.numerator * b.denominator + b.numerator * a.denominator,
       a.denominator * b.denominator,
     ],
     (a, b) => {
       const aligned = alignDecimals(a, b);
       if (!aligned) return null;
       const { c1, c2, exp } = aligned;
-      return [op === "ADD" ? c1 + c2 : c1 - c2, exp];
+      return [subtract ? c1 - c2 : c1 + c2, exp];
     },
   );
 }

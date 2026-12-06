@@ -1,5 +1,13 @@
-import { isHalf, isNegativeNumber, isNumerical, isOne } from "#lib/assertions";
-import type { Add, NumericalNode, Subtract } from "#lib/nodes";
+import {
+  isAddOrSubtract,
+  isHalf,
+  isMultiplyOrDivide,
+  isNegativeNumber,
+  isNumerical,
+  isOne,
+} from "#lib/assertions";
+import { tryToFraction } from "#lib/convert";
+import type { Add, NumericalNode, Subtract, TreeNode } from "#lib/nodes";
 
 import { extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import { evaluateNumericMultiply } from "./numeric";
@@ -35,4 +43,16 @@ export function parseQuadraticSurd(node: Add | Subtract): QuadraticSurd | null {
   }
 
   return a && b && c ? { a, b, c } : null;
+}
+
+export function hasRadical(node: TreeNode): boolean {
+  if (node.type === "POWER") {
+    const exp = tryToFraction(node.right);
+    if (exp !== null && exp.denominator !== 1n) return true;
+    return hasRadical(node.left) || hasRadical(node.right);
+  }
+  if (isAddOrSubtract(node) || isMultiplyOrDivide(node)) {
+    return hasRadical(node.left) || hasRadical(node.right);
+  }
+  return false;
 }

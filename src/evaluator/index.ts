@@ -39,7 +39,6 @@ import {
   extractFactors,
   extractTerms,
   getBaseAndExp,
-  hasRadical,
   rebuildBinary,
 } from "./ast";
 import type { DomainOptions } from "./domain";
@@ -55,7 +54,7 @@ import {
   evaluateNumericPower,
   evaluatePowerMod,
 } from "./numeric";
-import { parseQuadraticSurd } from "./surds";
+import { hasRadical, parseQuadraticSurd } from "./surds";
 
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
@@ -116,6 +115,14 @@ export class Evaluator {
         return simplified;
       }
 
+      case "ADD":
+      case "SUBTRACT":
+        return this.add(
+          this.simplify(node.left),
+          this.simplify(node.right),
+          node.type === "SUBTRACT",
+        );
+
       case "MULTIPLY":
         return this.multiply(
           this.simplify(node.left),
@@ -130,7 +137,7 @@ export class Evaluator {
     }
   }
 
-  private simplifyBinary(node: Add | Subtract | Divide | Modulo): TreeNode {
+  private simplifyBinary(node: Divide | Modulo): TreeNode {
     const left = this.simplify(node.left);
     const right = this.simplify(node.right);
     const simplified = rebuildBinary(node.type, left, right);
@@ -140,15 +147,6 @@ export class Evaluator {
     }
 
     switch (node.type) {
-      case "ADD":
-      case "SUBTRACT": {
-        if (isNumerical(left) && isNumerical(right)) {
-          const evaluated = evaluateNumericBinary(left, right, node.type);
-          if (evaluated) return evaluated;
-        }
-        return this.tryAddSubtractSymbolic(left, right, node.type);
-      }
-
       case "DIVIDE": {
         if (isZero(right)) return new Undefined(simplified);
         if (isOne(right)) return left;
@@ -174,6 +172,24 @@ export class Evaluator {
         return simplified;
       }
     }
+  }
+
+  private add(left: TreeNode, right: TreeNode, subtract = false): TreeNode {
+    const original = new Add(left, right);
+
+    if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
+      return new Undefined(original);
+    }
+
+    if (isNumerical(left) && isNumerical(right)) {
+      const evaluated = evaluateNumericBinary(left, right, subtract);
+      if (evaluated) return evaluated;
+    }
+    return this.tryAddSymbolic(left, right, subtract);
+  }
+
+  private subtract(left: TreeNode, right: TreeNode): TreeNode {
+    return this.add(left, right, true);
   }
 
   private multiply(left: TreeNode, right: TreeNode): TreeNode {
@@ -256,6 +272,10 @@ export class Evaluator {
     }
     const exp = tryGetIntegerValue(right);
     return this.tryExponentiateSymbolic(left, right, exp) ?? original;
+  }
+
+  private square(node: TreeNode): TreeNode {
+    return this.power(node, TWO);
   }
 
   private sqrt(node: TreeNode): TreeNode {
@@ -386,14 +406,14 @@ export class Evaluator {
     return acc;
   }
 
-  private tryAddSubtractSymbolic(
+  private tryAddSymbolic(
     left: TreeNode,
     right: TreeNode,
-    op: "ADD" | "SUBTRACT",
+    subtract = false,
   ): TreeNode {
     const terms = addTerms([
       ...extractTerms(left),
-      ...extractTerms(right, op === "SUBTRACT"),
+      ...extractTerms(right, subtract),
     ]);
 
     return this.combineLogTerms(terms);
@@ -534,7 +554,7 @@ export class Evaluator {
         ) {
           return null;
         }
-        const totalExp = this.simplify(new Add(a.exp, bExp));
+        const totalExp = this.add(a.exp, bExp);
         if (isZero(totalExp)) return negateResult ? [MINUS_ONE] : [];
         if (
           !a.abs &&
@@ -569,7 +589,7 @@ export class Evaluator {
       const even = n !== null ? n - rem : 0n;
       if (even === 0n || (negBase && rem !== 0n)) return null;
 
-      const totalAbs = this.simplify(new Add(new Integer(even), absExp));
+      const totalAbs = this.add(new Integer(even), absExp);
       const merged: TreeNode[] = [];
       if (rem !== 0n) {
         merged.push(this.packBase(a.base, new Integer(rem), false));
@@ -741,7 +761,7 @@ export class Evaluator {
     if (isZero(im)) return re;
     const imag = this.multiply(im, I);
     if (isZero(re)) return imag;
-    return this.tryAddSubtractSymbolic(re, imag, "ADD");
+    return this.tryAddSymbolic(re, imag);
   }
 
   private multiplyComplex(a: ComplexPair, b: ComplexPair): ComplexPair {
@@ -750,14 +770,11 @@ export class Evaluator {
     const ad = this.multiply(a.re, b.im);
     const bc = this.multiply(a.im, b.re);
 
-    return {
-      re: this.simplify(new Subtract(ac, bd)),
-      im: this.simplify(new Add(ad, bc)),
-    };
+    return { re: this.subtract(ac, bd), im: this.add(ad, bc) };
   }
 
   private complexSquareSum({ re, im }: ComplexPair) {
-    return this.simplify(new Add(new Power(re, TWO), new Power(im, TWO)));
+    return this.add(this.square(re), this.square(im));
   }
 
   private expandRadicalProduct(factors: readonly TreeNode[]): TreeNode {
@@ -792,12 +809,10 @@ export class Evaluator {
 
     const u = this.multiply(terms[0]!.coeff, terms[0]!.body);
     const v = this.multiply(terms[1]!.coeff, terms[1]!.body);
-    const norm = this.simplify(
-      new Subtract(new Power(u, TWO), new Power(v, TWO)),
-    );
+    const norm = this.subtract(this.square(u), this.square(v));
     if (isZero(norm) || hasRadical(norm)) return null;
 
-    const conj = this.simplify(new Subtract(u, v));
+    const conj = this.subtract(u, v);
     return { conj, norm };
   }
 
@@ -813,7 +828,7 @@ export class Evaluator {
     const bSqC = evaluateNumericMultiply(bSq, c);
     if (!bSqC) return null;
 
-    const disc = evaluateNumericBinary(aSq, bSqC, "SUBTRACT");
+    const disc = evaluateNumericBinary(aSq, bSqC, true);
     if (!disc || isNegativeNumber(disc)) return null;
 
     if (isNegativeNumber(a)) {
@@ -827,8 +842,8 @@ export class Evaluator {
     const d = evaluateNumericPower(disc, HALF);
     if (!d || !isNumerical(d)) return null;
 
-    const sum = evaluateNumericBinary(a, d, "ADD");
-    const diff = evaluateNumericBinary(a, d, "SUBTRACT");
+    const sum = evaluateNumericBinary(a, d);
+    const diff = evaluateNumericBinary(a, d, true);
     if (!sum || !diff) return null;
 
     const x = evaluateNumericDivide(sum, TWO);
@@ -839,8 +854,8 @@ export class Evaluator {
     const sqrtY = this.sqrt(y);
 
     return isNegativeNumber(b)
-      ? this.simplify(new Subtract(sqrtX, sqrtY))
-      : this.simplify(new Add(sqrtX, sqrtY));
+      ? this.subtract(sqrtX, sqrtY)
+      : this.add(sqrtX, sqrtY);
   }
 
   private tryDivideSymbolic(
