@@ -372,10 +372,11 @@ export class Evaluator {
         const arg = extracted.fn.arg;
         const base = tryToFraction(arg) ?? arg;
         const frac = tryToFraction(coeff);
-        const split =
-          frac !== null && frac.numerator !== 1n && frac.numerator !== -1n;
-        const outer = split ? normalizeFraction(1n, frac.denominator) : ONE;
-        const inner = split ? new Integer(frac.numerator) : (frac ?? coeff);
+        const sign = frac && frac.numerator < 0n ? -1n : 1n;
+        const absNum = frac ? frac.numerator * sign : 0n;
+        const split = frac && absNum !== 1n;
+        const outer = split ? normalizeFraction(sign, frac.denominator) : ONE;
+        const inner = split ? new Integer(absNum) : (frac ?? coeff);
 
         const powered = this.power(base, inner);
         if (isNumerical(powered)) {

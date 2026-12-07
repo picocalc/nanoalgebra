@@ -317,6 +317,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("4e2000000^(-1/2)"))).toBe("5e-1000001");
       expect(printNode(simplify("4e-2000000^(-1/2)"))).toBe("5e999999");
 
+      expect(printNode(simplify("(-2e1000000)^(-2)"))).toBe("2.5e-2000001");
+      expect(printNode(simplify("(-2e-1000000)^(-2)"))).toBe("2.5e1999999");
+
       expect(printNode(simplify("sqrt(2^1e1000000)"))).toBe("2^5e999999");
 
       expect(printNode(simplify("2e999999^(1/5)"))).toBe("2e199999 * 5^(4/5)");
@@ -1641,6 +1644,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("ln(exp(-2))", options))).toBe("-2");
 
       expect(printNode(simplify("e^(ln(2) * z)", options))).toBe("2^z");
+
+      expect(printNode(simplify("-2 * ln(-2e1000000)", options))).toBe(
+        "-log(4e2000000)",
+      );
     });
 
     it("handles re, im and conj functions in complex domain", () => {
