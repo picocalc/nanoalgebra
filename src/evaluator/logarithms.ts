@@ -5,7 +5,8 @@ import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Undefined } from "#lib/nodes";
 import { log } from "#math/log";
 
-import { addTerms, extractFactors, extractTerms, type Term } from "./ast";
+import type { Term } from "./ast";
+import { addTerms, extractFactors, extractTerms } from "./ast";
 import type { EvalContext } from "./context";
 import type { Domain } from "./domain";
 
