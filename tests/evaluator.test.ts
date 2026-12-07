@@ -890,6 +890,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("(e / pi) * (pi / e)"))).toBe("1");
       expect(printNode(simplify("(2e / pi) * (2pi / e)"))).toBe("4");
       expect(printNode(simplify("(2e / pi) * (pi / 2e)"))).toBe("1");
+      expect(printNode(simplify("(pi / e) * (pi / e)"))).toBe("pi^2 / e^2");
 
       expect(printNode(simplify("0 / -pi"))).toBe("0");
       expect(printNode(simplify("0 / 2pi"))).toBe("0");

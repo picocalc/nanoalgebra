@@ -326,13 +326,11 @@ export class Evaluator {
     left: DefinedNode,
     right: DefinedNode,
   ): TreeNode | null {
-    if (left.type === "DIVIDE" || right.type === "DIVIDE") {
-      const [n1, d1] =
-        left.type === "DIVIDE" ? [left.left, left.right] : [left];
-      const [n2, d2] =
-        right.type === "DIVIDE" ? [right.left, right.right] : [right];
-      const den = d1 && d2 ? new Multiply(d1, d2) : (d1 ?? d2)!;
-      return this.divide(this.multiply(n1, n2), den);
+    if (left.type === "DIVIDE") {
+      return this.divide(this.multiply(left.left, right), left.right);
+    }
+    if (right.type === "DIVIDE") {
+      return this.divide(this.multiply(left, right.left), right.right);
     }
 
     const t1 = extractFactors(left);
@@ -424,7 +422,7 @@ export class Evaluator {
       const { base, exp } = getBaseAndExp(iFactor);
       const invI = this.power(base, negate(exp));
       const restDen = den.factors.filter((f) => f !== iFactor);
-      const newDen = this.multiply(den.coeff, this.ctx.multiplyAll(restDen));
+      const newDen = this.ctx.multiplyAll([den.coeff, ...restDen]);
       return this.divide(this.multiply(left, invI), newDen);
     }
 
@@ -434,9 +432,9 @@ export class Evaluator {
     if (complexDenFactor) {
       const parts = toComplexParts(this.ctx, complexDenFactor)!;
       const conj = conjugateComplex(this.ctx, parts);
-      const normSq = this.ctx.addSquares(parts.re, parts.im);
+      const norm = this.ctx.addSquares(parts.re, parts.im);
       const restDen = den.factors.filter((f) => f !== complexDenFactor);
-      const newDen = this.ctx.multiplyAll([den.coeff, normSq, ...restDen]);
+      const newDen = this.ctx.multiplyAll([den.coeff, norm, ...restDen]);
       return this.divide(this.multiply(left, conj), newDen);
     }
 
