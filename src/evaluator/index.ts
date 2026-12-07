@@ -1,6 +1,7 @@
 import {
   isAddOrSubtract,
   isE,
+  isEvenInteger,
   isEvenRoot,
   isFunction,
   isI,
@@ -506,6 +507,14 @@ export class Evaluator {
 
     const distributed = tryDistributePower(this.ctx, left, right, exp);
     if (distributed) return distributed;
+
+    if (
+      isAddOrSubtract(left) &&
+      isEvenInteger(right) &&
+      this.domain.isNegative(left)
+    ) {
+      return this.power(this.ctx.negate(left), right);
+    }
 
     if (isAddOrSubtract(left)) {
       const frac = tryToFraction(right);
