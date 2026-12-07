@@ -169,7 +169,7 @@ export function tryComplexPower(
   }
 
   const exp = tryToFraction(right);
-  if (!exp || exp.denominator == 1n) return null;
+  if (!exp || exp.denominator === 1n) return null;
 
   const mag = ctx.power(negate(left), right);
   if (exp.denominator === 2n) {
