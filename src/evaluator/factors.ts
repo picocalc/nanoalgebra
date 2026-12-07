@@ -11,6 +11,7 @@ import {
 import { MINUS_ONE, ONE } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
+import { factorialQuotient } from "#lib/factorial";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
 import { lcm } from "#math/lcm";
@@ -92,7 +93,7 @@ function tryMergeFactorPair(
   if (sameBase || negBase) {
     if (!isDivide && isComplexSum(ctx, a.base)) return null;
 
-    const bExp = isDivide ? negate(b.exp) : b.exp;
+    const bExp = isDivide ? ctx.negate(b.exp) : b.exp;
 
     if (a.abs === b.abs) {
       let negateResult = false;
@@ -161,18 +162,11 @@ function tryMergeFactorPair(
   ) {
     const n = tryGetIntegerValue(a.base.arg);
     const m = tryGetIntegerValue(b.base.arg);
-    if (n !== null && m !== null && n >= 0n && m >= 0n) {
-      const diff = n > m ? n - m : m - n;
-      if (diff <= 4000) {
-        const [low, high] = n > m ? [m, n] : [n, m];
-        let prod = 1n;
-        for (let i = low + 1n; i <= high; i++) {
-          prod *= i;
-        }
-        const exp = n > m ? a.exp : negate(a.exp);
-        return [ctx.power(new Integer(prod), exp)];
-      }
-    }
+    if (n === null || m === null || n < 0n || m < 0n) return null;
+    const [low, high] = n > m ? [m, n] : [n, m];
+    const quotient = factorialQuotient(high, low);
+    if (quotient === null) return null;
+    return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
   }
 
   if (

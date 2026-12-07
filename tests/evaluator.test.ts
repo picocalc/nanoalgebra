@@ -1008,6 +1008,8 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("2^e * 2^-e"))).toBe("1");
       expect(printNode(simplify("2^pi * 2^-pi"))).toBe("1");
+
+      expect(printNode(simplify("e / (e / e^pi)"))).toBe("e^pi");
     });
 
     it("handles exponentiation of constants", () => {
