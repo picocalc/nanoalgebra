@@ -79,7 +79,12 @@ export function tryGetIntegerValue(node: TreeNode): bigint | null {
 
 export function isEvenInteger(node: TreeNode): boolean {
   const int = tryGetIntegerValue(node);
-  return !(!int || int % 2n);
+  return !(!int || int & 1n);
+}
+
+export function isOddInteger(node: TreeNode): boolean {
+  const int = tryGetIntegerValue(node);
+  return !!(int && int & 1n);
 }
 
 export function isEvenRoot(exp: TreeNode): boolean {

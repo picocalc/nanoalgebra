@@ -1,4 +1,4 @@
-import { isAddOrSubtract } from "./assertions";
+import { isAddOrSubtract, isEvenInteger, isOddInteger } from "./assertions";
 import { negate } from "./convert";
 import type { TreeNode } from "./nodes";
 
@@ -54,6 +54,14 @@ export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
   ) {
     return isNegateEqual(left.arg, right.arg);
   }
+  if (
+    left.type === "POWER" &&
+    right.type === "POWER" &&
+    isEqual(left.right, right.right) &&
+    isOddInteger(left.right)
+  ) {
+    return isNegateEqual(left.left, right.left);
+  }
   return areOperandListsEqual(
     flattenAdditive(left),
     flattenAdditive(right, true),
@@ -77,13 +85,18 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
     );
   }
   if (left.type === "POWER" && right.type === "POWER") {
-    return isEqual(left.left, right.left) && isEqual(left.right, right.right);
+    if (!isEqual(left.right, right.right)) return false;
+    if (isEqual(left.left, right.left)) return true;
+    return isEvenInteger(left.right) && isNegateEqual(left.left, right.left);
   }
   if (left.type === "MULTIPLY" && right.type === "MULTIPLY") {
     return areOperandListsEqual(flattenMultiply(left), flattenMultiply(right));
   }
   if (isAddOrSubtract(left) && isAddOrSubtract(right)) {
     return areOperandListsEqual(flattenAdditive(left), flattenAdditive(right));
+  }
+  if (left.type === "DIVIDE" && right.type === "DIVIDE") {
+    return isEqual(left.left, right.left) && isEqual(left.right, right.right);
   }
   if (left.type === "FUNCTION" && right.type === "FUNCTION") {
     if (left.name !== right.name || left.args.length !== right.args.length) {

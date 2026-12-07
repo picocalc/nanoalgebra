@@ -842,6 +842,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("0 - pi^2"))).toBe("-pi^2");
       expect(printNode(simplify("pi^2 - 0"))).toBe("pi^2");
       expect(printNode(simplify("pi^2 + pi^2"))).toBe("2pi^2");
+      expect(printNode(simplify("(-pi - e)^2"))).toBe("(pi + e)^2");
+      expect(printNode(simplify("(pi - e)^2 - (e - pi)^2"))).toBe("0");
+      expect(printNode(simplify("(pi - e)^3 + (e - pi)^3"))).toBe("0");
     });
 
     it("handles multiplication of constants", () => {
@@ -997,6 +1000,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("(e + pi) / (e + pi)"))).toBe("1");
       expect(printNode(simplify("(pi - e) / (-e + pi)"))).toBe("1");
       expect(printNode(simplify("(pi - e) / (e - pi)"))).toBe("-1");
+
+      expect(printNode(simplify("pi / e - pi / e"))).toBe("0");
+      expect(printNode(simplify("pi / e + pi / e"))).toBe("2pi / e");
 
       expect(printNode(simplify("(pi + 1) / (pi + 1)"))).toBe("1");
       expect(printNode(simplify("(pi + 1.5) / (pi + 1.5)"))).toBe("1");
@@ -1160,7 +1166,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("abs(abs(pi))"))).toBe("pi");
       expect(printNode(simplify("abs(pi) * abs(pi)"))).toBe("pi^2");
 
-      expect(printNode(simplify("abs((-pi - e)^2)"))).toBe("(-pi - e)^2");
+      expect(printNode(simplify("abs((-pi - e)^2)"))).toBe("(pi + e)^2");
       expect(printNode(simplify("abs((-pi - e)^3)"))).toBe("(pi + e)^3");
 
       expect(printNode(simplify("abs(x)"))).toBe("abs(x)");
@@ -1438,15 +1444,23 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(0)"))).toBe("0");
       expect(printNode(simplify("re(3)"))).toBe("3");
       expect(printNode(simplify("re(x)"))).toBe("x");
+      expect(printNode(simplify("re(a^b)"))).toBe("re(a^b)");
 
       expect(printNode(simplify("im(0)"))).toBe("0");
       expect(printNode(simplify("im(3)"))).toBe("0");
       expect(printNode(simplify("im(x)"))).toBe("0");
+      expect(printNode(simplify("im(a^b)"))).toBe("im(a^b)");
 
       expect(printNode(simplify("conj(0)"))).toBe("0");
       expect(printNode(simplify("conj(3)"))).toBe("3");
       expect(printNode(simplify("conj(x)"))).toBe("x");
       expect(printNode(simplify("conj(x * y)"))).toBe("x * y");
+      expect(printNode(simplify("conj(a^b)"))).toBe("conj(a^b)");
+    });
+
+    it("handles re, im and conj functions with abs function", () => {
+      expect(printNode(simplify("re(abs(a)^b)"))).toBe("abs(a)^b");
+      expect(printNode(simplify("im(abs(a)^b)"))).toBe("0");
     });
   });
 
@@ -1657,6 +1671,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(z)", options))).toBe("re(z)");
       expect(printNode(simplify("re(-z)", options))).toBe("-re(z)");
       expect(printNode(simplify("re(2z)", options))).toBe("2re(z)");
+      expect(printNode(simplify("re(z * i)", options))).toBe("-im(z)");
       expect(printNode(simplify("re(z + 2)", options))).toBe("re(z) + 2");
       expect(printNode(simplify("re(z + 2i)", options))).toBe("re(z)");
       expect(printNode(simplify("re(a + b)", options))).toBe("re(a) + re(b)");
@@ -1667,6 +1682,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("im(z)", options))).toBe("im(z)");
       expect(printNode(simplify("im(-z)", options))).toBe("-im(z)");
       expect(printNode(simplify("im(2z)", options))).toBe("2im(z)");
+      expect(printNode(simplify("im(z * i)", options))).toBe("re(z)");
       expect(printNode(simplify("im(z + 2)", options))).toBe("im(z)");
       expect(printNode(simplify("im(z + 2i)", options))).toBe("im(z) + 2");
       expect(printNode(simplify("im(a + b)", options))).toBe("im(a) + im(b)");

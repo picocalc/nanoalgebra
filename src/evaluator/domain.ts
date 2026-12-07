@@ -7,7 +7,7 @@ import {
   isNumerical,
   isZero,
 } from "#lib/assertions";
-import type { TreeNode } from "#lib/nodes";
+import type { SymbolNode, TreeNode } from "#lib/nodes";
 import { mergeMapWithDefaults } from "#utils/merge";
 
 export type SymbolDomain = "positive" | "negative" | "real" | "complex";
@@ -32,20 +32,17 @@ export class Domain {
     this.constants = mergeMapWithDefaults(constants, options.constants);
   }
 
-  public of(node: TreeNode): SymbolDomain | undefined {
-    return node.type === "SYMBOL" ? this.constants.get(node.name) : undefined;
+  public of(node: SymbolNode): SymbolDomain {
+    return this.constants.get(node.name) ?? (this.complex ? "complex" : "real");
   }
 
   public isReal(node: TreeNode): boolean {
-    if (!this.complex || isNumerical(node)) return true;
-    const domain = this.of(node);
-    if (domain === "positive" || domain === "negative" || domain === "real") {
-      return true;
-    }
+    if (isNumerical(node)) return true;
+    if (node.type === "SYMBOL") return this.of(node) !== "complex";
     if (node.type === "FUNCTION") {
       return node.name === "abs" || node.name === "re" || node.name === "im";
     }
-    if (node.type === "MULTIPLY") {
+    if (isAddOrSubtract(node) || node.type === "MULTIPLY") {
       return this.isReal(node.left) && this.isReal(node.right);
     }
     if (node.type === "POWER") {
@@ -59,7 +56,7 @@ export class Domain {
 
   public isPositive(node: TreeNode): boolean {
     if (isNumerical(node)) return !isNegativeNumber(node) && !isZero(node);
-    if (this.of(node) === "positive") return true;
+    if (node.type === "SYMBOL") return this.of(node) === "positive";
     if (node.type === "FUNCTION") {
       if (node.name === "abs") return true;
       if (
@@ -73,7 +70,7 @@ export class Domain {
     if (node.type === "POWER") {
       if (!this.isReal(node.left)) return false;
       if (
-        isEvenInteger(node.right) ||
+        this.isEvenInteger(node.right) ||
         (isEvenRoot(node.right) && !this.isNegative(node.left))
       ) {
         return true;
@@ -97,7 +94,7 @@ export class Domain {
 
   public isNegative(node: TreeNode): boolean {
     if (isNegativeNumber(node)) return true;
-    if (this.of(node) === "negative") return true;
+    if (node.type === "SYMBOL") return this.of(node) === "negative";
     if (node.type === "ADD") {
       return this.isNegative(node.left) && this.isNegative(node.right);
     }

@@ -2,12 +2,17 @@ import {
   isAddOrSubtract,
   isFunction,
   isI,
+  isNegativeNumber,
+  isNegativeOne,
+  isNumerical,
   isOne,
   isZero,
+  tryGetIntegerValue,
 } from "#lib/assertions";
-import { I, ONE, ZERO } from "#lib/constants";
-import type { Add, Subtract, TreeNode } from "#lib/nodes";
-import { FunctionCall } from "#lib/nodes";
+import { I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
+import { negate, tryToFraction } from "#lib/convert";
+import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
+import { FunctionCall, Power } from "#lib/nodes";
 
 import type { Term } from "./ast";
 import { extractFactors, extractTerms } from "./ast";
@@ -29,8 +34,8 @@ export function toComplexParts(
     const { factors } = extractFactors(term.body);
     const i = factors.findIndex(isI);
     if (i !== -1) {
-      const nonIFactors = factors.toSpliced(i, 1);
-      imag.push({ coeff: term.coeff, body: ctx.multiplyAll(nonIFactors) });
+      const withoutI = factors.toSpliced(i, 1);
+      imag.push({ coeff: term.coeff, body: ctx.multiplyAll(withoutI) });
     } else {
       real.push(term);
     }
@@ -46,7 +51,9 @@ export function isComplexSum(
   ctx: EvalContext,
   node: TreeNode,
 ): node is Add | Subtract {
-  return isAddOrSubtract(node) && toComplexParts(ctx, node) !== null;
+  if (!isAddOrSubtract(node)) return false;
+  const parts = toComplexParts(ctx, node);
+  return !!parts && !isZero(parts.im);
 }
 
 export function buildComplex(
@@ -95,6 +102,12 @@ export function evaluateRe(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateRe);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
+    const i = factors.findIndex(isI);
+    if (i !== -1) {
+      const withoutI = factors.toSpliced(i, 1);
+      const rest = ctx.multiply(coeff, ctx.multiplyAll(withoutI));
+      return ctx.negate(evaluateIm(ctx, rest));
+    }
     if (!isOne(coeff)) {
       return ctx.multiply(coeff, evaluateRe(ctx, ctx.multiplyAll(factors)));
     }
@@ -107,6 +120,12 @@ export function evaluateIm(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateIm);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
+    const i = factors.findIndex(isI);
+    if (i !== -1) {
+      const withoutI = factors.toSpliced(i, 1);
+      const rest = ctx.multiply(coeff, ctx.multiplyAll(withoutI));
+      return evaluateRe(ctx, rest);
+    }
     if (!isOne(coeff)) {
       return ctx.multiply(coeff, evaluateIm(ctx, ctx.multiplyAll(factors)));
     }
@@ -124,4 +143,39 @@ export function evaluateConj(ctx: EvalContext, node: TreeNode): TreeNode {
   const parts = toComplexParts(ctx, node);
   if (parts) return conjugateComplex(ctx, parts);
   return new FunctionCall("conj", [node]);
+}
+
+export function tryComplexPower(
+  ctx: EvalContext,
+  left: DefinedNode,
+  right: DefinedNode,
+): TreeNode | null {
+  const expInt = tryGetIntegerValue(right);
+  if (expInt && isI(left)) {
+    switch (expInt & 3n) {
+      case 0n:
+        return ONE;
+      case 1n:
+        return left;
+      case 2n:
+        return MINUS_ONE;
+      default:
+        return negate(left);
+    }
+  }
+
+  if (!ctx.domain.complex || !isNumerical(right) || !isNegativeNumber(left)) {
+    return null;
+  }
+
+  const exp = tryToFraction(right);
+  if (!exp || exp.denominator == 1n) return null;
+
+  const mag = ctx.power(negate(left), right);
+  if (exp.denominator === 2n) {
+    const c = (exp.numerator & 3n) === 3n ? ctx.negate(mag) : mag;
+    return ctx.multiply(c, I);
+  }
+  if (isNegativeOne(left)) return new Power(left, right);
+  return ctx.multiply(mag, negate(right));
 }

@@ -1,5 +1,4 @@
 import {
-  isEvenInteger,
   isEvenRoot,
   isFunction,
   isNegativeNumber,
@@ -41,7 +40,7 @@ function packBase(
   const target =
     abs &&
     !ctx.domain.isPositive(base) &&
-    !(ctx.domain.isReal(base) && isEvenInteger(exp))
+    !(ctx.domain.isReal(base) && ctx.domain.isEvenInteger(exp))
       ? new FunctionCall("abs", [base])
       : base;
   return ctx.power(target, exp);
@@ -154,37 +153,12 @@ function tryMergeFactorPair(
     return merged;
   }
 
-  if (
-    isDivide &&
-    isEqual(a.exp, b.exp) &&
-    isFunction(a.base, "factorial") &&
-    isFunction(b.base, "factorial")
-  ) {
-    const n = tryGetIntegerValue(a.base.arg);
-    const m = tryGetIntegerValue(b.base.arg);
-    if (n === null || m === null || n < 0n || m < 0n) return null;
-    const [low, high] = n > m ? [m, n] : [n, m];
-    const quotient = factorialQuotient(high, low);
-    if (quotient === null) return null;
-    return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
-  }
-
-  if (
-    isDivide &&
-    isEqual(a.exp, b.exp) &&
-    isFunction(a.base, "log") &&
-    isFunction(b.base, "log")
-  ) {
-    const exact = tryRationalLog(a.base.arg, b.base.arg);
-    if (exact) return [ctx.power(exact, a.exp)];
-  }
+  if (!isEqual(a.exp, b.exp)) return null;
 
   if (
     isNumerical(a.base) &&
     isNumerical(b.base) &&
     (!ctx.domain.isInteger(a.exp) || isOne(a.exp)) &&
-    isEqual(a.exp, b.exp) &&
-    !(isDivide && isZero(b.base)) &&
     (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
   ) {
     const combinedBase = isDivide
@@ -194,6 +168,23 @@ function tryMergeFactorPair(
     return [ctx.power(combinedBase, a.exp)];
   }
 
+  if (!isDivide) return null;
+
+  if (isFunction(a.base, "factorial") && isFunction(b.base, "factorial")) {
+    const n = tryGetIntegerValue(a.base.arg);
+    const m = tryGetIntegerValue(b.base.arg);
+    if (n === null || m === null || n < 0n || m < 0n) return null;
+    const [low, high] = n > m ? [m, n] : [n, m];
+    const quotient = factorialQuotient(high, low);
+    if (quotient === null) return null;
+    return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
+  }
+
+  if (isFunction(a.base, "log") && isFunction(b.base, "log")) {
+    const exact = tryRationalLog(a.base.arg, b.base.arg);
+    if (exact) return [ctx.power(exact, a.exp)];
+  }
+
   return null;
 }
 
@@ -201,8 +192,9 @@ export function tryDistributePower(
   ctx: EvalContext,
   left: DefinedNode,
   right: DefinedNode,
-  exp: bigint | null,
 ): TreeNode | null {
+  const isExpInteger = ctx.domain.isInteger(right);
+
   if (left.type === "POWER") {
     const base = left.left;
     const innerExp = left.right;
@@ -210,14 +202,14 @@ export function tryDistributePower(
 
     if (
       ctx.domain.isReal(base) &&
-      isEvenInteger(innerExp) &&
+      ctx.domain.isEvenInteger(innerExp) &&
       isEvenRoot(right)
     ) {
       return ctx.power(ctx.abs(base), newExp);
     }
 
     if (
-      (ctx.domain.complex && !ctx.domain.isPositive(base) && !exp) ||
+      (ctx.domain.complex && !ctx.domain.isPositive(base) && !isExpInteger) ||
       ctx.domain.losesEvenRoot(base, newExp, innerExp)
     ) {
       return null;
@@ -227,7 +219,8 @@ export function tryDistributePower(
   }
 
   if (left.type === "MULTIPLY" && isNumerical(right)) {
-    const isUnrestricted = exp || (!ctx.domain.complex && !isEvenRoot(right));
+    const isUnrestricted =
+      isExpInteger || (!ctx.domain.complex && !isEvenRoot(right));
 
     const splittable: TreeNode[] = [];
     const remaining: TreeNode[] = [];
@@ -250,7 +243,7 @@ export function tryDistributePower(
         ctx.domain.isPositive(f),
       ).length;
       let simplifiedAny =
-        exp !== null ||
+        isExpInteger ||
         (splittable.length > 1 && positiveCount >= splittable.length - 1);
 
       const powered = splittable.map((f) => {

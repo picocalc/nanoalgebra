@@ -1,18 +1,20 @@
 import {
   isE,
-  isEvenInteger,
   isFunction,
   isNegativeOne,
+  isNumerical,
   isOne,
   isZero,
 } from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
-import type { TreeNode } from "#lib/nodes";
+import { isEqual } from "#lib/equality";
+import type { DefinedNode, NumericalNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Undefined } from "#lib/nodes";
 import { log } from "#math/log";
 
-import { addTerms, extractFactors, extractTerms, type Term } from "./ast";
+import type { Term } from "./ast";
+import { addTerms, extractFactors, extractTerms } from "./ast";
 import type { EvalContext } from "./context";
 import type { Domain } from "./domain";
 
@@ -84,7 +86,7 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
   if (node.type === "POWER") {
     if (ctx.domain.isPositive(node.left) && ctx.domain.isReal(node.right))
       return ctx.multiply(node.right, evaluateLog(ctx, node.left));
-    if (ctx.domain.isReal(node.left) && isEvenInteger(node.right))
+    if (ctx.domain.isReal(node.left) && ctx.domain.isEvenInteger(node.right))
       return ctx.multiply(node.right, evaluateLog(ctx, ctx.abs(node.left)));
   }
   if (node.type === "MULTIPLY") {
@@ -114,4 +116,52 @@ export function extractLogFactor(
   );
   if (!fn) return null;
   return { fn, rest: factors.filter((f) => f !== fn) };
+}
+
+export function tryAbsorbLogCoeff(
+  ctx: EvalContext,
+  coeff: NumericalNode,
+  factors: readonly TreeNode[],
+): TreeNode | null {
+  if (isOne(coeff) || isNegativeOne(coeff)) return null;
+
+  const extracted = extractLogFactor(ctx.domain, factors);
+  if (!extracted || !isNumerical(extracted.fn.arg)) return null;
+
+  const arg = extracted.fn.arg;
+  const base = tryToFraction(arg) ?? arg;
+  const frac = tryToFraction(coeff);
+  const sign = frac && frac.numerator < 0n ? -1n : 1n;
+  const absNum = frac ? frac.numerator * sign : 0n;
+  const split = frac && absNum !== 1n;
+  const outer = split ? normalizeFraction(sign, frac.denominator) : ONE;
+  const inner = split ? new Integer(absNum) : (frac ?? coeff);
+
+  const powered = ctx.power(base, inner);
+  if (!isNumerical(powered)) return null;
+
+  return ctx.multiplyAll([outer, ...extracted.rest, evaluateLog(ctx, powered)]);
+}
+
+export function trySimplifyLogPower(
+  ctx: EvalContext,
+  base: DefinedNode,
+  exp: DefinedNode,
+): TreeNode | null {
+  const [expNum, expDen] =
+    exp.type === "DIVIDE" ? [exp.left, exp.right] : [exp];
+  const hasBaseLog =
+    expDen &&
+    isFunction(expDen, "log") &&
+    isEqual(base, expDen.arg) &&
+    (ctx.domain.complex || ctx.domain.isPositive(base));
+
+  if (!isE(base) && !hasBaseLog) return null;
+
+  const { coeff, factors } = extractFactors(expNum);
+  const extracted = extractLogFactor(ctx.domain, factors);
+  if (!extracted) return null;
+
+  const rest = ctx.multiplyAll([coeff, ...extracted.rest]);
+  return ctx.power(extracted.fn.arg, rest);
 }
