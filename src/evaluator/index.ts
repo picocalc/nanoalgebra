@@ -508,15 +508,11 @@ export class Evaluator {
     const distributed = tryDistributePower(this.ctx, left, right, exp);
     if (distributed) return distributed;
 
-    if (
-      isAddOrSubtract(left) &&
-      isEvenInteger(right) &&
-      this.domain.isNegative(left)
-    ) {
-      return this.power(this.ctx.negate(left), right);
-    }
-
     if (isAddOrSubtract(left)) {
+      if (isEvenInteger(right) && this.domain.isNegative(left)) {
+        return this.power(this.ctx.negate(left), right);
+      }
+
       const frac = tryToFraction(right);
       if (frac?.denominator === 2n) {
         const denested = tryDenestQuadraticSurd(this.ctx, left);
