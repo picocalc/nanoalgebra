@@ -64,7 +64,7 @@ export function evaluateFloorCeil(
     if (intTerms.length > 0) {
       if (nonIntTerms.length === 0) return node;
       return ctx.addTerms(
-        new FunctionCall(op, [ctx.buildSum(nonIntTerms)]),
+        evaluateFloorCeil(ctx, ctx.buildSum(nonIntTerms), op),
         intTerms,
       );
     }

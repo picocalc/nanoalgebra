@@ -1279,6 +1279,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("floor(a - b) + ceil(b - a)"))).toBe("0");
       expect(printNode(simplify("floor(a - b) / ceil(b - a)"))).toBe("-1");
 
+      expect(printNode(simplify("floor(1 - x)"))).toBe("-ceil(x) + 1");
+
       expect(printNode(simplify("floor(5000!)"))).toBe("5000!");
       expect(printNode(simplify("ceil(5000!)"))).toBe("5000!");
     });
