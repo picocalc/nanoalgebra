@@ -29,8 +29,8 @@ export function toComplexParts(
     const { factors } = extractFactors(term.body);
     const i = factors.findIndex(isI);
     if (i !== -1) {
-      const nonIFactors = factors.toSpliced(i, 1);
-      imag.push({ coeff: term.coeff, body: ctx.multiplyAll(nonIFactors) });
+      const withoutI = factors.toSpliced(i, 1);
+      imag.push({ coeff: term.coeff, body: ctx.multiplyAll(withoutI) });
     } else {
       real.push(term);
     }
@@ -97,6 +97,12 @@ export function evaluateRe(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateRe);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
+    const i = factors.findIndex(isI);
+    if (i !== -1) {
+      const withoutI = factors.toSpliced(i, 1);
+      const rest = ctx.multiply(coeff, ctx.multiplyAll(withoutI));
+      return ctx.negate(evaluateIm(ctx, rest));
+    }
     if (!isOne(coeff)) {
       return ctx.multiply(coeff, evaluateRe(ctx, ctx.multiplyAll(factors)));
     }
@@ -109,6 +115,12 @@ export function evaluateIm(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateIm);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
+    const i = factors.findIndex(isI);
+    if (i !== -1) {
+      const withoutI = factors.toSpliced(i, 1);
+      const rest = ctx.multiply(coeff, ctx.multiplyAll(withoutI));
+      return evaluateRe(ctx, rest);
+    }
     if (!isOne(coeff)) {
       return ctx.multiply(coeff, evaluateIm(ctx, ctx.multiplyAll(factors)));
     }

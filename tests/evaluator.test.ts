@@ -1671,6 +1671,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(z)", options))).toBe("re(z)");
       expect(printNode(simplify("re(-z)", options))).toBe("-re(z)");
       expect(printNode(simplify("re(2z)", options))).toBe("2re(z)");
+      expect(printNode(simplify("re(z * i)", options))).toBe("-im(z)");
       expect(printNode(simplify("re(z + 2)", options))).toBe("re(z) + 2");
       expect(printNode(simplify("re(z + 2i)", options))).toBe("re(z)");
       expect(printNode(simplify("re(a + b)", options))).toBe("re(a) + re(b)");
@@ -1681,6 +1682,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("im(z)", options))).toBe("im(z)");
       expect(printNode(simplify("im(-z)", options))).toBe("-im(z)");
       expect(printNode(simplify("im(2z)", options))).toBe("2im(z)");
+      expect(printNode(simplify("im(z * i)", options))).toBe("re(z)");
       expect(printNode(simplify("im(z + 2)", options))).toBe("im(z)");
       expect(printNode(simplify("im(z + 2i)", options))).toBe("im(z) + 2");
       expect(printNode(simplify("im(a + b)", options))).toBe("im(a) + im(b)");
