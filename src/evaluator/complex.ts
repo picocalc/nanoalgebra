@@ -118,10 +118,8 @@ export function evaluateConj(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return node.arg;
   if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateConj);
   if (node.type === "MULTIPLY") {
-    const { coeff, factors } = extractFactors(node);
-    if (!isOne(coeff)) {
-      return ctx.multiply(coeff, evaluateConj(ctx, ctx.multiplyAll(factors)));
-    }
+    const { parts } = extractFactors(node);
+    return ctx.multiplyAll(parts.map((f) => evaluateConj(ctx, f)));
   }
   const parts = toComplexParts(ctx, node);
   if (parts) return conjugateComplex(ctx, parts);
