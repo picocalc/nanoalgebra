@@ -80,8 +80,19 @@ export function multiplyComplex(
   return { re: ctx.subtract(ac, bd), im: ctx.add(ad, bc) };
 }
 
+function mapSumTerms(
+  ctx: EvalContext,
+  node: Add | Subtract,
+  fn: (ctx: EvalContext, term: TreeNode) => TreeNode,
+): TreeNode {
+  return extractTerms(node)
+    .map((t) => fn(ctx, ctx.multiply(t.coeff, t.body)))
+    .reduce((acc, term) => ctx.add(acc, term));
+}
+
 export function evaluateRe(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return evaluateRe(ctx, node.arg);
+  if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateRe);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
     if (!isOne(coeff)) {
@@ -93,6 +104,7 @@ export function evaluateRe(ctx: EvalContext, node: TreeNode): TreeNode {
 
 export function evaluateIm(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return ctx.negate(evaluateIm(ctx, node.arg));
+  if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateIm);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
     if (!isOne(coeff)) {
@@ -104,6 +116,7 @@ export function evaluateIm(ctx: EvalContext, node: TreeNode): TreeNode {
 
 export function evaluateConj(ctx: EvalContext, node: TreeNode): TreeNode {
   if (isFunction(node, "conj")) return node.arg;
+  if (isAddOrSubtract(node)) return mapSumTerms(ctx, node, evaluateConj);
   if (node.type === "MULTIPLY") {
     const { coeff, factors } = extractFactors(node);
     if (!isOne(coeff)) {

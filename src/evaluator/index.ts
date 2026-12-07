@@ -300,6 +300,7 @@ export class Evaluator {
   }
 
   private abs(node: TreeNode): TreeNode {
+    if (isZero(node)) return ZERO;
     if (isI(node)) return ONE;
     if (isFunction(node, "conj")) return this.abs(node.arg);
     if (this.domain.isPositive(node)) return node;

@@ -1139,6 +1139,7 @@ describe("evaluate", () => {
     });
 
     it("handles abs function", () => {
+      expect(printNode(simplify("abs(0)"))).toBe("0");
       expect(printNode(simplify("abs(2)"))).toBe("2");
       expect(printNode(simplify("abs(-2)"))).toBe("2");
       expect(printNode(simplify("abs(-0.5)"))).toBe("0.5");
@@ -1211,6 +1212,9 @@ describe("evaluate", () => {
     });
 
     it("handles floor and ceil functions", () => {
+      expect(printNode(simplify("floor(0)"))).toBe("0");
+      expect(printNode(simplify("ceil(0)"))).toBe("0");
+
       expect(printNode(simplify("floor(1)"))).toBe("1");
       expect(printNode(simplify("ceil(1)"))).toBe("1");
 
@@ -1423,12 +1427,15 @@ describe("evaluate", () => {
     });
 
     it("handles re, im and conj functions", () => {
+      expect(printNode(simplify("re(0)"))).toBe("0");
       expect(printNode(simplify("re(3)"))).toBe("3");
       expect(printNode(simplify("re(x)"))).toBe("x");
 
+      expect(printNode(simplify("im(0)"))).toBe("0");
       expect(printNode(simplify("im(3)"))).toBe("0");
       expect(printNode(simplify("im(x)"))).toBe("0");
 
+      expect(printNode(simplify("conj(0)"))).toBe("0");
       expect(printNode(simplify("conj(3)"))).toBe("3");
       expect(printNode(simplify("conj(x)"))).toBe("x");
     });
@@ -1637,6 +1644,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(z)", options))).toBe("re(z)");
       expect(printNode(simplify("re(-z)", options))).toBe("-re(z)");
       expect(printNode(simplify("re(2z)", options))).toBe("2re(z)");
+      expect(printNode(simplify("re(z + 2)", options))).toBe("re(z) + 2");
+      expect(printNode(simplify("re(z + 2i)", options))).toBe("re(z)");
 
       expect(printNode(simplify("im(3)", options))).toBe("0");
       expect(printNode(simplify("im(4i)", options))).toBe("4");
@@ -1644,6 +1653,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("im(z)", options))).toBe("im(z)");
       expect(printNode(simplify("im(-z)", options))).toBe("-im(z)");
       expect(printNode(simplify("im(2z)", options))).toBe("2im(z)");
+      expect(printNode(simplify("im(z + 2)", options))).toBe("im(z)");
+      expect(printNode(simplify("im(z + 2i)", options))).toBe("im(z) + 2");
 
       expect(printNode(simplify("conj(3)", options))).toBe("3");
       expect(printNode(simplify("conj(4i)", options))).toBe("-4i");
@@ -1651,6 +1662,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("conj(z)", options))).toBe("conj(z)");
       expect(printNode(simplify("conj(-z)", options))).toBe("-conj(z)");
       expect(printNode(simplify("conj(2z)", options))).toBe("2conj(z)");
+      expect(printNode(simplify("conj(z + 2)", options))).toBe("conj(z) + 2");
+      expect(printNode(simplify("conj(z + 2i)", options))).toBe("conj(z) - 2i");
 
       expect(printNode(simplify("re(re(z))", options))).toBe("re(z)");
       expect(printNode(simplify("re(im(z))", options))).toBe("im(z)");
