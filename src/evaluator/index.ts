@@ -497,7 +497,7 @@ export class Evaluator {
         case 2n:
           return MINUS_ONE;
         default:
-          return new Multiply(MINUS_ONE, left);
+          return negate(left);
       }
     }
 
