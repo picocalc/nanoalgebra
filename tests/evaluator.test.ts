@@ -1001,6 +1001,9 @@ describe("evaluate", () => {
       expect(printNode(simplify("(pi - e) / (-e + pi)"))).toBe("1");
       expect(printNode(simplify("(pi - e) / (e - pi)"))).toBe("-1");
 
+      expect(printNode(simplify("pi / e - pi / e"))).toBe("0");
+      expect(printNode(simplify("pi / e + pi / e"))).toBe("2pi / e");
+
       expect(printNode(simplify("(pi + 1) / (pi + 1)"))).toBe("1");
       expect(printNode(simplify("(pi + 1.5) / (pi + 1.5)"))).toBe("1");
       expect(printNode(simplify("(pi + 1/2) / (pi + 1/2)"))).toBe("1");

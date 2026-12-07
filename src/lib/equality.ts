@@ -95,6 +95,9 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
   if (isAddOrSubtract(left) && isAddOrSubtract(right)) {
     return areOperandListsEqual(flattenAdditive(left), flattenAdditive(right));
   }
+  if (left.type === "DIVIDE" && right.type === "DIVIDE") {
+    return isEqual(left.left, right.left) && isEqual(left.right, right.right);
+  }
   if (left.type === "FUNCTION" && right.type === "FUNCTION") {
     if (left.name !== right.name || left.args.length !== right.args.length) {
       return false;
