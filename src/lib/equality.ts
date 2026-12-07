@@ -1,4 +1,4 @@
-import { isAddOrSubtract, isEvenInteger } from "./assertions";
+import { isAddOrSubtract, isEvenInteger, isOddInteger } from "./assertions";
 import { negate } from "./convert";
 import type { TreeNode } from "./nodes";
 
@@ -53,6 +53,14 @@ export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
       (left.name === "ceil" && right.name === "floor"))
   ) {
     return isNegateEqual(left.arg, right.arg);
+  }
+  if (
+    left.type === "POWER" &&
+    right.type === "POWER" &&
+    isEqual(left.right, right.right) &&
+    isOddInteger(left.right)
+  ) {
+    return isNegateEqual(left.left, right.left);
   }
   return areOperandListsEqual(
     flattenAdditive(left),

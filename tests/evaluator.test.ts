@@ -844,6 +844,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("pi^2 + pi^2"))).toBe("2pi^2");
       expect(printNode(simplify("(-pi - e)^2"))).toBe("(pi + e)^2");
       expect(printNode(simplify("(pi - e)^2 - (e - pi)^2"))).toBe("0");
+      expect(printNode(simplify("(pi - e)^3 + (e - pi)^3"))).toBe("0");
     });
 
     it("handles multiplication of constants", () => {
