@@ -1,11 +1,4 @@
-import {
-  isE,
-  isEvenInteger,
-  isFunction,
-  isNegativeOne,
-  isOne,
-  isZero,
-} from "#lib/assertions";
+import { isE, isFunction, isNegativeOne, isOne, isZero } from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
 import type { TreeNode } from "#lib/nodes";
@@ -84,7 +77,7 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
   if (node.type === "POWER") {
     if (ctx.domain.isPositive(node.left) && ctx.domain.isReal(node.right))
       return ctx.multiply(node.right, evaluateLog(ctx, node.left));
-    if (ctx.domain.isReal(node.left) && isEvenInteger(node.right))
+    if (ctx.domain.isReal(node.left) && ctx.domain.isEvenInteger(node.right))
       return ctx.multiply(node.right, evaluateLog(ctx, ctx.abs(node.left)));
   }
   if (node.type === "MULTIPLY") {

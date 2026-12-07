@@ -1,7 +1,6 @@
 import {
   isAddOrSubtract,
   isE,
-  isEvenInteger,
   isEvenRoot,
   isFunction,
   isI,
@@ -297,8 +296,7 @@ export class Evaluator {
         return this.power(extracted.fn.arg, rest);
       }
     }
-    const exp = tryGetIntegerValue(right);
-    return this.tryExponentiateSymbolic(left, right, exp) ?? original;
+    return this.tryExponentiateSymbolic(left, right) ?? original;
   }
 
   private abs(node: TreeNode): TreeNode {
@@ -420,7 +418,7 @@ export class Evaluator {
 
     const iFactor = den.factors.find((f) => {
       const { base, exp } = getBaseAndExp(f);
-      return isI(base) && tryGetIntegerValue(exp);
+      return isI(base) && this.domain.isInteger(exp);
     });
     if (iFactor) {
       const { base, exp } = getBaseAndExp(iFactor);
@@ -490,8 +488,8 @@ export class Evaluator {
   private tryExponentiateSymbolic(
     left: DefinedNode,
     right: DefinedNode,
-    exp: bigint | null,
   ): TreeNode | null {
+    const exp = tryGetIntegerValue(right);
     if (exp && isI(left)) {
       switch (exp & 3n) {
         case 0n:
@@ -509,7 +507,7 @@ export class Evaluator {
     if (distributed) return distributed;
 
     if (isAddOrSubtract(left)) {
-      if (isEvenInteger(right) && this.domain.isNegative(left)) {
+      if (this.domain.isEvenInteger(right) && this.domain.isNegative(left)) {
         return this.power(this.ctx.negate(left), right);
       }
 

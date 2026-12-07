@@ -70,7 +70,7 @@ export class Domain {
     if (node.type === "POWER") {
       if (!this.isReal(node.left)) return false;
       if (
-        isEvenInteger(node.right) ||
+        this.isEvenInteger(node.right) ||
         (isEvenRoot(node.right) && !this.isNegative(node.left))
       ) {
         return true;
