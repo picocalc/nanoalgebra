@@ -154,9 +154,10 @@ function tryMergeFactorPair(
     return merged;
   }
 
+  if (!isEqual(a.exp, b.exp)) return null;
+
   if (
     isDivide &&
-    isEqual(a.exp, b.exp) &&
     isFunction(a.base, "factorial") &&
     isFunction(b.base, "factorial")
   ) {
@@ -169,12 +170,7 @@ function tryMergeFactorPair(
     return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
   }
 
-  if (
-    isDivide &&
-    isEqual(a.exp, b.exp) &&
-    isFunction(a.base, "log") &&
-    isFunction(b.base, "log")
-  ) {
+  if (isDivide && isFunction(a.base, "log") && isFunction(b.base, "log")) {
     const exact = tryRationalLog(a.base.arg, b.base.arg);
     if (exact) return [ctx.power(exact, a.exp)];
   }
@@ -183,8 +179,6 @@ function tryMergeFactorPair(
     isNumerical(a.base) &&
     isNumerical(b.base) &&
     (!ctx.domain.isInteger(a.exp) || isOne(a.exp)) &&
-    isEqual(a.exp, b.exp) &&
-    !(isDivide && isZero(b.base)) &&
     (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
   ) {
     const combinedBase = isDivide

@@ -1,7 +1,14 @@
-import { isE, isFunction, isNegativeOne, isOne, isZero } from "#lib/assertions";
+import {
+  isE,
+  isFunction,
+  isNegativeOne,
+  isNumerical,
+  isOne,
+  isZero,
+} from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
-import type { TreeNode } from "#lib/nodes";
+import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Undefined } from "#lib/nodes";
 import { log } from "#math/log";
 
@@ -108,4 +115,29 @@ export function extractLogFactor(
   );
   if (!fn) return null;
   return { fn, rest: factors.filter((f) => f !== fn) };
+}
+
+export function tryAbsorbLogCoeff(
+  ctx: EvalContext,
+  coeff: NumericalNode,
+  factors: readonly TreeNode[],
+): TreeNode | null {
+  if (isOne(coeff) || isNegativeOne(coeff)) return null;
+
+  const extracted = extractLogFactor(ctx.domain, factors);
+  if (!extracted || !isNumerical(extracted.fn.arg)) return null;
+
+  const arg = extracted.fn.arg;
+  const base = tryToFraction(arg) ?? arg;
+  const frac = tryToFraction(coeff);
+  const sign = frac && frac.numerator < 0n ? -1n : 1n;
+  const absNum = frac ? frac.numerator * sign : 0n;
+  const split = frac && absNum !== 1n;
+  const outer = split ? normalizeFraction(sign, frac.denominator) : ONE;
+  const inner = split ? new Integer(absNum) : (frac ?? coeff);
+
+  const powered = ctx.power(base, inner);
+  if (!isNumerical(powered)) return null;
+
+  return ctx.multiplyAll([outer, ...extracted.rest, evaluateLog(ctx, powered)]);
 }

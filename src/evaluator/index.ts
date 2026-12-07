@@ -12,12 +12,7 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { E, I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import {
-  negate,
-  normalizeDecimal,
-  normalizeFraction,
-  tryToFraction,
-} from "#lib/convert";
+import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
 import { isEqual } from "#lib/equality";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import {
@@ -48,7 +43,12 @@ import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
 import { combineFactors, tryDistributePower, unpackBase } from "./factors";
-import { combineLogTerms, evaluateLog, extractLogFactor } from "./logarithms";
+import {
+  combineLogTerms,
+  evaluateLog,
+  extractLogFactor,
+  tryAbsorbLogCoeff,
+} from "./logarithms";
 import {
   evaluateNumericBinary,
   evaluateNumericDivide,
@@ -367,28 +367,9 @@ export class Evaluator {
 
     const allFactors = [...t1.factors, ...t2.factors];
 
-    if (!isOne(coeff) && !isNegativeOne(coeff)) {
-      const extracted = extractLogFactor(this.domain, allFactors);
-      if (extracted && isNumerical(extracted.fn.arg)) {
-        const arg = extracted.fn.arg;
-        const base = tryToFraction(arg) ?? arg;
-        const frac = tryToFraction(coeff);
-        const sign = frac && frac.numerator < 0n ? -1n : 1n;
-        const absNum = frac ? frac.numerator * sign : 0n;
-        const split = frac && absNum !== 1n;
-        const outer = split ? normalizeFraction(sign, frac.denominator) : ONE;
-        const inner = split ? new Integer(absNum) : (frac ?? coeff);
+    const absorbedLog = tryAbsorbLogCoeff(this.ctx, coeff, allFactors);
+    if (absorbedLog) return absorbedLog;
 
-        const powered = this.power(base, inner);
-        if (isNumerical(powered)) {
-          return this.ctx.multiplyAll([
-            outer,
-            ...extracted.rest,
-            evaluateLog(this.ctx, powered),
-          ]);
-        }
-      }
-    }
     if (t1.factors.length > 0 && isOne(t2.coeff)) return null;
 
     if (allFactors.length === 1) {
