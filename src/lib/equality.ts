@@ -1,4 +1,4 @@
-import { isAddOrSubtract } from "./assertions";
+import { isAddOrSubtract, isEvenInteger } from "./assertions";
 import { negate } from "./convert";
 import type { TreeNode } from "./nodes";
 
@@ -77,7 +77,9 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
     );
   }
   if (left.type === "POWER" && right.type === "POWER") {
-    return isEqual(left.left, right.left) && isEqual(left.right, right.right);
+    if (!isEqual(left.right, right.right)) return false;
+    if (isEqual(left.left, right.left)) return true;
+    return isEvenInteger(left.right) && isNegateEqual(left.left, right.left);
   }
   if (left.type === "MULTIPLY" && right.type === "MULTIPLY") {
     return areOperandListsEqual(flattenMultiply(left), flattenMultiply(right));
