@@ -2,12 +2,17 @@ import {
   isAddOrSubtract,
   isFunction,
   isI,
+  isNegativeNumber,
+  isNegativeOne,
+  isNumerical,
   isOne,
   isZero,
+  tryGetIntegerValue,
 } from "#lib/assertions";
-import { I, ONE, ZERO } from "#lib/constants";
-import type { Add, Subtract, TreeNode } from "#lib/nodes";
-import { FunctionCall } from "#lib/nodes";
+import { I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
+import { negate, tryToFraction } from "#lib/convert";
+import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
+import { FunctionCall, Power } from "#lib/nodes";
 
 import type { Term } from "./ast";
 import { extractFactors, extractTerms } from "./ast";
@@ -138,4 +143,39 @@ export function evaluateConj(ctx: EvalContext, node: TreeNode): TreeNode {
   const parts = toComplexParts(ctx, node);
   if (parts) return conjugateComplex(ctx, parts);
   return new FunctionCall("conj", [node]);
+}
+
+export function tryComplexPower(
+  ctx: EvalContext,
+  left: DefinedNode,
+  right: DefinedNode,
+): TreeNode | null {
+  const expInt = tryGetIntegerValue(right);
+  if (expInt && isI(left)) {
+    switch (expInt & 3n) {
+      case 0n:
+        return ONE;
+      case 1n:
+        return left;
+      case 2n:
+        return MINUS_ONE;
+      default:
+        return negate(left);
+    }
+  }
+
+  if (!ctx.domain.complex || !isNumerical(right) || !isNegativeNumber(left)) {
+    return null;
+  }
+
+  const exp = tryToFraction(right);
+  if (!exp || exp.denominator == 1n) return null;
+
+  const mag = ctx.power(negate(left), right);
+  if (exp.denominator === 2n) {
+    const c = (exp.numerator & 3n) === 3n ? ctx.negate(mag) : mag;
+    return ctx.multiply(c, I);
+  }
+  if (isNegativeOne(left)) return new Power(left, right);
+  return ctx.multiply(mag, negate(right));
 }

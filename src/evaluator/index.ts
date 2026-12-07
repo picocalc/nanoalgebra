@@ -1,19 +1,15 @@
 import {
   isAddOrSubtract,
-  isE,
   isEvenRoot,
   isFunction,
   isI,
-  isNegativeNumber,
   isNegativeOne,
   isNumerical,
   isOne,
   isZero,
-  tryGetIntegerValue,
 } from "#lib/assertions";
-import { E, I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
+import { E, ONE, ZERO } from "#lib/constants";
 import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
-import { isEqual } from "#lib/equality";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import {
   Add,
@@ -37,6 +33,7 @@ import {
   isComplexSum,
   multiplyComplex,
   toComplexParts,
+  tryComplexPower,
 } from "./complex";
 import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
@@ -46,8 +43,8 @@ import { combineFactors, tryDistributePower, unpackBase } from "./factors";
 import {
   combineLogTerms,
   evaluateLog,
-  extractLogFactor,
   tryAbsorbLogCoeff,
+  trySimplifyLogPower,
 } from "./logarithms";
 import {
   evaluateNumericBinary,
@@ -259,44 +256,21 @@ export class Evaluator {
     if (
       !this.domain.complex &&
       isEvenRoot(right) &&
-      (isNegativeNumber(left) ||
-        (left.type === "SYMBOL" && this.domain.of(left) === "negative"))
+      this.domain.isNegative(left)
     ) {
       return new Undefined(original);
     }
+    const complex = tryComplexPower(this.ctx, left, right);
+    if (complex) return complex;
     if (isNumerical(left) && isNumerical(right)) {
-      if (this.domain.complex && isNegativeNumber(left)) {
-        const exp = tryToFraction(right);
-        if (exp && exp.denominator !== 1n) {
-          const mag = this.power(negate(left), right);
-          if (exp.denominator === 2n) {
-            const c = (exp.numerator & 3n) === 3n ? this.ctx.negate(mag) : mag;
-            return this.multiply(c, I);
-          }
-          if (isNegativeOne(left)) return original;
-          return this.multiply(mag, new Power(MINUS_ONE, right));
-        }
-      }
       const evaluated = evaluateNumericPower(left, right);
       if (evaluated) return evaluated;
     }
-    const [expNum, expDen] =
-      right.type === "DIVIDE" ? [right.left, right.right] : [right];
-    const hasBaseLog =
-      expDen &&
-      isFunction(expDen, "log") &&
-      isEqual(left, expDen.arg) &&
-      (this.domain.complex || this.domain.isPositive(left));
-
-    if (isE(left) || hasBaseLog) {
-      const { coeff, factors } = extractFactors(expNum);
-      const extracted = extractLogFactor(this.domain, factors);
-      if (extracted) {
-        const rest = this.ctx.multiplyAll([coeff, ...extracted.rest]);
-        return this.power(extracted.fn.arg, rest);
-      }
-    }
-    return this.tryExponentiateSymbolic(left, right) ?? original;
+    return (
+      trySimplifyLogPower(this.ctx, left, right) ??
+      this.tryExponentiateSymbolic(left, right) ??
+      original
+    );
   }
 
   private abs(node: TreeNode): TreeNode {
@@ -470,23 +444,6 @@ export class Evaluator {
     left: DefinedNode,
     right: DefinedNode,
   ): TreeNode | null {
-    const exp = tryGetIntegerValue(right);
-    if (exp && isI(left)) {
-      switch (exp & 3n) {
-        case 0n:
-          return ONE;
-        case 1n:
-          return left;
-        case 2n:
-          return MINUS_ONE;
-        default:
-          return negate(left);
-      }
-    }
-
-    const distributed = tryDistributePower(this.ctx, left, right, exp);
-    if (distributed) return distributed;
-
     if (isAddOrSubtract(left)) {
       if (this.domain.isEvenInteger(right) && this.domain.isNegative(left)) {
         return this.power(this.ctx.negate(left), right);
@@ -499,6 +456,6 @@ export class Evaluator {
       }
     }
 
-    return null;
+    return tryDistributePower(this.ctx, left, right);
   }
 }

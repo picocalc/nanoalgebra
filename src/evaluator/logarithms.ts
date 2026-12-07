@@ -8,7 +8,8 @@ import {
 } from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
-import type { NumericalNode, TreeNode } from "#lib/nodes";
+import { isEqual } from "#lib/equality";
+import type { DefinedNode, NumericalNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Undefined } from "#lib/nodes";
 import { log } from "#math/log";
 
@@ -140,4 +141,27 @@ export function tryAbsorbLogCoeff(
   if (!isNumerical(powered)) return null;
 
   return ctx.multiplyAll([outer, ...extracted.rest, evaluateLog(ctx, powered)]);
+}
+
+export function trySimplifyLogPower(
+  ctx: EvalContext,
+  base: DefinedNode,
+  exp: DefinedNode,
+): TreeNode | null {
+  const [expNum, expDen] =
+    exp.type === "DIVIDE" ? [exp.left, exp.right] : [exp];
+  const hasBaseLog =
+    expDen &&
+    isFunction(expDen, "log") &&
+    isEqual(base, expDen.arg) &&
+    (ctx.domain.complex || ctx.domain.isPositive(base));
+
+  if (!isE(base) && !hasBaseLog) return null;
+
+  const { coeff, factors } = extractFactors(expNum);
+  const extracted = extractLogFactor(ctx.domain, factors);
+  if (!extracted) return null;
+
+  const rest = ctx.multiplyAll([coeff, ...extracted.rest]);
+  return ctx.power(extracted.fn.arg, rest);
 }
