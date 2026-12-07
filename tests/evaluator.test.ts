@@ -1438,15 +1438,23 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(0)"))).toBe("0");
       expect(printNode(simplify("re(3)"))).toBe("3");
       expect(printNode(simplify("re(x)"))).toBe("x");
+      expect(printNode(simplify("re(a^b)"))).toBe("re(a^b)");
 
       expect(printNode(simplify("im(0)"))).toBe("0");
       expect(printNode(simplify("im(3)"))).toBe("0");
       expect(printNode(simplify("im(x)"))).toBe("0");
+      expect(printNode(simplify("im(a^b)"))).toBe("im(a^b)");
 
       expect(printNode(simplify("conj(0)"))).toBe("0");
       expect(printNode(simplify("conj(3)"))).toBe("3");
       expect(printNode(simplify("conj(x)"))).toBe("x");
       expect(printNode(simplify("conj(x * y)"))).toBe("x * y");
+      expect(printNode(simplify("conj(a^b)"))).toBe("conj(a^b)");
+    });
+
+    it("handles re, im and conj functions with abs function", () => {
+      expect(printNode(simplify("re(abs(a)^b)"))).toBe("abs(a)^b");
+      expect(printNode(simplify("im(abs(a)^b)"))).toBe("0");
     });
   });
 

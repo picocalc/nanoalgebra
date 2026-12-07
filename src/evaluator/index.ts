@@ -259,7 +259,8 @@ export class Evaluator {
     if (
       !this.domain.complex &&
       isEvenRoot(right) &&
-      (isNegativeNumber(left) || this.domain.of(left) === "negative")
+      (isNegativeNumber(left) ||
+        (left.type === "SYMBOL" && this.domain.of(left) === "negative"))
     ) {
       return new Undefined(original);
     }
@@ -317,7 +318,9 @@ export class Evaluator {
     }
     if (this.domain.complex && isAddOrSubtract(node)) {
       const parts = toComplexParts(this.ctx, node);
-      if (parts) return this.ctx.sqrt(this.ctx.addSquares(parts.re, parts.im));
+      if (parts && !isZero(parts.im)) {
+        return this.ctx.sqrt(this.ctx.addSquares(parts.re, parts.im));
+      }
     }
     return new FunctionCall("abs", [node]);
   }
@@ -335,10 +338,6 @@ export class Evaluator {
 
     const t1 = extractFactors(left);
     const t2 = extractFactors(right);
-
-    const { factors, changed } = combineFactors(this.ctx, t1.parts, t2.parts);
-    if (changed) return this.ctx.multiplyAll(factors);
-
     const allProductFactors = [...t1.parts, ...t2.parts];
 
     if (
@@ -360,6 +359,9 @@ export class Evaluator {
     ) {
       return expandRadicalProduct(this.ctx, allProductFactors);
     }
+
+    const { factors, changed } = combineFactors(this.ctx, t1.parts, t2.parts);
+    if (changed) return this.ctx.multiplyAll(factors);
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
     if (!coeff) return null;

@@ -46,7 +46,9 @@ export function isComplexSum(
   ctx: EvalContext,
   node: TreeNode,
 ): node is Add | Subtract {
-  return isAddOrSubtract(node) && toComplexParts(ctx, node) !== null;
+  if (!isAddOrSubtract(node)) return false;
+  const parts = toComplexParts(ctx, node);
+  return !!parts && !isZero(parts.im);
 }
 
 export function buildComplex(
