@@ -1,12 +1,7 @@
 import { isAbovePowThreshold, isNegativeOne, isNumerical } from "./assertions";
 import { MINUS_ONE, ZERO } from "./constants";
-import {
-  Undefined,
-  type DefinedNode,
-  type NumericalNode,
-  type TreeNode,
-} from "./nodes";
-import { Decimal, Fraction, Integer, Multiply } from "./nodes";
+import type { DefinedNode, NumericalNode, TreeNode } from "./nodes";
+import { Undefined, Decimal, Fraction, Integer, Multiply } from "./nodes";
 
 export function negate(node: NumericalNode): NumericalNode;
 export function negate(node: DefinedNode): Multiply;
@@ -33,10 +28,6 @@ export function tryToFraction(node: TreeNode): Fraction | null {
   return new Fraction(node.whole, 10n ** -node.exponent);
 }
 
-export function toDecimal(node: Integer | Decimal): Decimal {
-  return node.type === "INTEGER" ? new Decimal(node.value, 0n) : node;
-}
-
 export function normalizeDecimal(
   coeff: bigint,
   exp: bigint,
@@ -59,17 +50,4 @@ export function normalizeDecimal(
 export function normalizeFraction(n: bigint, d: bigint): Integer | Fraction {
   const frac = new Fraction(n, d);
   return frac.denominator === 1n ? new Integer(frac.numerator) : frac;
-}
-
-export function alignDecimals(
-  d1: Decimal,
-  d2: Decimal,
-): { c1: bigint; c2: bigint; exp: bigint } | null {
-  if (isAbovePowThreshold(10n, d1.exponent - d2.exponent)) return null;
-  const exp = d1.exponent < d2.exponent ? d1.exponent : d2.exponent;
-  return {
-    c1: d1.whole * 10n ** (d1.exponent - exp),
-    c2: d2.whole * 10n ** (d2.exponent - exp),
-    exp,
-  };
 }

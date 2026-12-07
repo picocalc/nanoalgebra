@@ -3,41 +3,34 @@ import {
   isOne,
   tryGetIntegerValue,
 } from "#lib/assertions";
-import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
+import { ONE, ZERO } from "#lib/constants";
 import {
-  alignDecimals,
   negate,
   normalizeDecimal,
   normalizeFraction,
-  toDecimal,
   tryToFraction,
 } from "#lib/convert";
 import type { Fraction, NumericalNode } from "#lib/nodes";
-import { Decimal, Multiply, FunctionCall, Integer, Power } from "#lib/nodes";
+import { Decimal, Multiply, Integer, Power } from "#lib/nodes";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod, modPow } from "#math/modulo";
 
-export function evaluateNumericFloorCeil(
-  node: NumericalNode,
-  op: "floor" | "ceil",
-): Integer | FunctionCall {
-  if (node.type === "DECIMAL" && node.exponent < 0n) {
-    if (node.whole === 0n) return ZERO;
-    if (BigInt.bitLength(node.whole) <= -node.exponent) {
-      if (op === "floor") return node.whole > 0n ? ZERO : MINUS_ONE;
-      return node.whole > 0n ? ONE : ZERO;
-    }
-  }
+function alignDecimals(
+  d1: Decimal,
+  d2: Decimal,
+): { c1: bigint; c2: bigint; exp: bigint } | null {
+  if (isAbovePowThreshold(10n, d1.exponent - d2.exponent)) return null;
+  const exp = d1.exponent < d2.exponent ? d1.exponent : d2.exponent;
+  return {
+    c1: d1.whole * 10n ** (d1.exponent - exp),
+    c2: d2.whole * 10n ** (d2.exponent - exp),
+    exp,
+  };
+}
 
-  const frac = tryToFraction(node);
-  if (!frac) return new FunctionCall(op, [node]);
-
-  const { numerator, denominator } = frac;
-  const q = numerator / denominator;
-  const r = numerator % denominator;
-  if (op === "floor") return new Integer(r < 0n ? q - 1n : q);
-  return new Integer(r > 0n ? q + 1n : q);
+function toDecimal(node: Integer | Decimal): Decimal {
+  return node.type === "INTEGER" ? new Decimal(node.value, 0n) : node;
 }
 
 export function evaluateNumericPair(
@@ -61,22 +54,22 @@ export function evaluateNumericPair(
 export function evaluateNumericBinary(
   left: NumericalNode,
   right: NumericalNode,
-  op: "ADD" | "SUBTRACT",
+  subtract = false,
 ): NumericalNode | null {
   return evaluateNumericPair(
     left,
     right,
     (a, b) => [
-      op === "ADD"
-        ? a.numerator * b.denominator + b.numerator * a.denominator
-        : a.numerator * b.denominator - b.numerator * a.denominator,
+      subtract
+        ? a.numerator * b.denominator - b.numerator * a.denominator
+        : a.numerator * b.denominator + b.numerator * a.denominator,
       a.denominator * b.denominator,
     ],
     (a, b) => {
       const aligned = alignDecimals(a, b);
       if (!aligned) return null;
       const { c1, c2, exp } = aligned;
-      return [op === "ADD" ? c1 + c2 : c1 - c2, exp];
+      return [subtract ? c1 - c2 : c1 + c2, exp];
     },
   );
 }
@@ -222,12 +215,15 @@ export function evaluatePowerMod(
   return new Integer(floorMod(rem, mod));
 }
 
-function evaluateIntegerPower(
+export function evaluateIntegerPower(
   base: NumericalNode,
   exp: bigint,
 ): NumericalNode | Power {
-  if (base.type !== "FRACTION") {
-    let { whole, exponent } = toDecimal(base);
+  const original = new Power(base, new Integer(exp));
+
+  if (base.type === "INTEGER") {
+    let whole = base.value;
+    let exponent = 0n;
     while (whole !== 0n && whole % 10n === 0n) {
       whole /= 10n;
       exponent += 1n;
@@ -236,24 +232,28 @@ function evaluateIntegerPower(
       const sign = whole === -1n && (exp & 1n) !== 0n ? -1n : 1n;
       return normalizeDecimal(sign, exponent * exp);
     }
-  }
-
-  if (exp > 0n) {
-    if (base.type === "INTEGER") {
+    if (exp > 0n) {
       return isAbovePowThreshold(base.value, exp)
-        ? new Power(base, new Integer(exp))
+        ? original
         : new Integer(base.value ** exp);
     }
-    if (base.type === "DECIMAL") {
-      if (isAbovePowThreshold(base.whole, exp)) {
-        return new Power(base, new Integer(exp));
-      }
-      return normalizeDecimal(base.whole ** exp, base.exponent * exp);
-    }
+  }
+
+  if (base.type === "DECIMAL") {
+    const absExp = exp > 0n ? exp : -exp;
+    if (isAbovePowThreshold(base.whole, absExp)) return original;
+    const wholePow = base.whole ** absExp;
+    const expPow = base.exponent * absExp;
+    if (exp > 0n) return normalizeDecimal(wholePow, expPow);
+    const dec = divideLargeDecimals(
+      new Decimal(1n, 0n),
+      new Decimal(wholePow, expPow),
+    );
+    if (dec) return dec;
   }
 
   const f = tryToFraction(base);
-  if (!f) return new Power(base, new Integer(exp));
+  if (!f) return original;
 
   const [num, den, e] =
     exp > 0n
@@ -261,7 +261,7 @@ function evaluateIntegerPower(
       : [f.denominator, f.numerator, -exp];
 
   return isAbovePowThreshold(num, e) || isAbovePowThreshold(den, e)
-    ? new Power(base, new Integer(exp))
+    ? original
     : normalizeFraction(num ** e, den ** e);
 }
 
