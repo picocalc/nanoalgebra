@@ -1,13 +1,5 @@
 import { isPi, isZero } from "#lib/assertions";
-import {
-  HALF,
-  MINUS_ONE,
-  ONE,
-  SQRT_THREE,
-  THREE,
-  TWO,
-  ZERO,
-} from "#lib/constants";
+import { HALF, ONE, SQRT_THREE, THREE, TWO, ZERO } from "#lib/constants";
 import { tryToFraction } from "#lib/convert";
 import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Undefined } from "#lib/nodes";
@@ -41,18 +33,9 @@ export function evaluateTrig(
   if (!f || !isUnitDenominator(f.denominator)) return original;
 
   const den = f.denominator;
+  if (den === 2n && fn === "tan") return new Undefined(original);
+
   const r = floorMod(f.numerator, 2n * den);
-
-  if (r === 0n || r === den) {
-    if (fn === "cos") return r === 0n ? ONE : MINUS_ONE;
-    return ZERO;
-  }
-  if (2n * r === den || 2n * r === 3n * den) {
-    if (fn === "cos") return ZERO;
-    if (fn === "tan") return new Undefined(original);
-    return 2n * r === den ? ONE : MINUS_ONE;
-  }
-
   const sinNeg = r > den;
   const cosNeg = 2n * r > den && 2n * r < 3n * den;
   const neg = fn === "sin" ? sinNeg : fn === "cos" ? cosNeg : sinNeg !== cosNeg;
@@ -65,6 +48,8 @@ function firstQuadrantValue(
   fn: TrigFunction,
   den: UnitDenominator,
 ): TreeNode {
+  if (den === 1n) return fn === "cos" ? ONE : ZERO;
+  if (den === 2n) return fn === "sin" ? ONE : ZERO;
   if (den === 6n) {
     if (fn === "sin") return HALF;
     if (fn === "cos") return ctx.divide(SQRT_THREE, TWO);
