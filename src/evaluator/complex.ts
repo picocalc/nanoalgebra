@@ -224,5 +224,5 @@ export function tryComplexPower(
     return ctx.multiply(c, I);
   }
   if (isNegativeOne(left)) return new Power(left, right);
-  return ctx.multiply(mag, negate(right));
+  return ctx.multiply(mag, ctx.power(MINUS_ONE, right));
 }

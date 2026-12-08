@@ -1080,13 +1080,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("2^x * 2^-x"))).toBe("1");
       expect(printNode(simplify("e^x * e^-x"))).toBe("1");
 
-      expect(printNode(simplify("x^x * x^-x"))).not.toBe("1");
-      expect(printNode(simplify("(-2)^x * (-2)^-x"))).not.toBe("1");
-      expect(printNode(simplify("0^x * 0^-x"))).not.toBe("1");
-
-      expect(printNode(simplify("0^x * 0^-x", { complex: true }))).not.toBe(
-        "1",
+      expect(printNode(simplify("x^x * x^-x"))).toBe("x^x * x^(-x)");
+      expect(printNode(simplify("(-2)^x * (-2)^-x"))).toBe(
+        "(-2)^x * (-2)^(-x)",
       );
+      expect(printNode(simplify("0^x * 0^-x"))).toBe("0^x * 0^(-x)");
     });
 
     it("handles division with subtraction", () => {
@@ -1263,8 +1261,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("ceil(floor(x)^2)"))).toBe("floor(x)^2");
       expect(printNode(simplify("floor(ceil(x)^2)"))).toBe("ceil(x)^2");
 
-      expect(printNode(simplify("ceil(floor(x)^-1)"))).not.toBe("floor(x)^-1");
-      expect(printNode(simplify("floor(ceil(x)^-1)"))).not.toBe("ceil(x)^-1");
+      expect(printNode(simplify("ceil(floor(x)^-1)"))).toBe(
+        "ceil(floor(x)^-1)",
+      );
+      expect(printNode(simplify("floor(ceil(x)^-1)"))).toBe(
+        "floor(ceil(x)^-1)",
+      );
 
       expect(printNode(simplify("floor(x + 1)"))).toBe("floor(x) + 1");
       expect(printNode(simplify("ceil(x + 1)"))).toBe("ceil(x) + 1");
@@ -1620,7 +1622,7 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("(-4)^(3/2)", options))).toBe("-8i");
 
-      expect(printNode(simplify("(-8)^(1/3)", options))).not.toBe("-2");
+      expect(printNode(simplify("(-8)^(1/3)", options))).toBe("2 * (-1)^(1/3)");
 
       expect(printNode(simplify("(-1/2)^(-5/2)", options))).toBe(
         "-4 * 2^(1/2) * i",
@@ -1716,7 +1718,7 @@ describe("evaluate", () => {
     });
 
     it("handles sqrt function with abs function in complex domain", () => {
-      expect(printNode(simplify("abs(sqrt(z))", options))).not.toBe("z^(1/2)");
+      expect(printNode(simplify("abs(sqrt(z))", options))).toBe("abs(z)^(1/2)");
       expect(printNode(simplify("abs(sqrt(x))", realXOptions))).toBe("x^(1/2)");
     });
 
