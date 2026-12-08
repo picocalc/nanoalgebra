@@ -366,20 +366,18 @@ export class Evaluator {
       const rationalized =
         rationalizeComplexDenominator(this.ctx, factor) ??
         rationalizeRadicalDenominator(this.ctx, factor);
-      if (rationalized) {
-        const { conj, norm } = rationalized;
-        const restDen = den.factors.filter((f) => f !== factor);
-        const newDen = this.ctx.multiplyAll([den.coeff, norm, ...restDen]);
-        return this.divide(this.multiply(left, conj), newDen);
-      }
+      if (!rationalized) continue;
+      const { conj, norm } = rationalized;
+      const restDen = den.factors.filter((f) => f !== factor);
+      const newDen = this.ctx.multiplyAll([den.coeff, norm, ...restDen]);
+      return this.divide(this.multiply(left, conj), newDen);
     }
 
     if (isAddOrSubtract(left) && (hasRadical(left) || hasRadical(right))) {
-      const terms = extractTerms(left).map((term) => {
-        const termNode = this.multiply(term.coeff, term.body);
-        return this.divide(termNode, right);
-      });
-      return this.ctx.buildSum(addTerms(terms.flatMap((t) => extractTerms(t))));
+      const terms = extractTerms(left)
+        .map((term) => this.divide(this.multiply(term.coeff, term.body), right))
+        .flatMap((t) => extractTerms(t));
+      return this.ctx.buildSum(addTerms(terms));
     }
 
     const num = extractFactors(left);
