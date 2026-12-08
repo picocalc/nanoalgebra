@@ -4,7 +4,7 @@ import {
   startsWithNegSign,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import { negate, tryToFraction } from "#lib/convert";
+import { tryToFraction } from "#lib/convert";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { Integer, FunctionCall } from "#lib/nodes";
 
@@ -42,9 +42,8 @@ export function evaluateFloorCeil(
   if (ctx.domain.isInteger(node)) return node;
   if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
   if (startsWithNegSign(node)) {
-    return negate(
-      new FunctionCall(op === "floor" ? "ceil" : "floor", [ctx.negate(node)]),
-    );
+    const reversedOp = op === "floor" ? "ceil" : "floor";
+    return ctx.negate(evaluateFloorCeil(ctx, reversedOp, ctx.negate(node)));
   }
   if (isAddOrSubtract(node)) {
     const terms = extractTerms(node);
