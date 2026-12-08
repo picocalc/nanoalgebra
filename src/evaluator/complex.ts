@@ -1,5 +1,6 @@
 import {
   isAddOrSubtract,
+  isE,
   isFunction,
   isI,
   isNegativeNumber,
@@ -17,6 +18,7 @@ import { FunctionCall, Power } from "#lib/nodes";
 import type { Term } from "./ast";
 import { extractFactors, extractTerms } from "./ast";
 import type { EvalContext } from "./context";
+import { evaluateTrig } from "./trig";
 
 export type ComplexPair = { re: TreeNode; im: TreeNode };
 
@@ -47,6 +49,9 @@ export function toComplexParts(
   return ctx.domain.isReal(re) && ctx.domain.isReal(im) ? { re, im } : null;
 }
 
+/**
+ * Avoid using if possible
+ */
 export function isComplexSum(
   ctx: EvalContext,
   node: TreeNode,
@@ -164,9 +169,21 @@ export function tryComplexPower(
     }
   }
 
-  if (!ctx.domain.complex || !isNumerical(right) || !isNegativeNumber(left)) {
-    return null;
+  if (!ctx.domain.complex) return null;
+
+  if (isE(left)) {
+    const parts = toComplexParts(ctx, right);
+    if (!parts || isZero(parts.im)) return null;
+
+    const cosIm = evaluateTrig(ctx, "cos", parts.im);
+    const sinIm = evaluateTrig(ctx, "sin", parts.im);
+    if (cosIm.type === "FUNCTION" || sinIm.type === "FUNCTION") return null;
+
+    const trig = buildComplex(ctx, cosIm, sinIm);
+    return ctx.multiply(ctx.power(left, parts.re), trig);
   }
+
+  if (!isNumerical(right) || !isNegativeNumber(left)) return null;
 
   const exp = tryToFraction(right);
   if (!exp || exp.denominator === 1n) return null;

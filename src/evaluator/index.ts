@@ -203,6 +203,8 @@ export class Evaluator {
   }
 
   private multiply(left: TreeNode, right: TreeNode): TreeNode {
+    if (isOne(left)) return right;
+    if (isOne(right)) return left;
     const original = new Multiply(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
@@ -210,8 +212,6 @@ export class Evaluator {
     }
 
     if (isZero(left) || isZero(right)) return ZERO;
-    if (isOne(left)) return right;
-    if (isOne(right)) return left;
     if (isNumerical(left) && isNumerical(right)) {
       const evaluated = evaluateNumericMultiply(left, right);
       if (evaluated) return evaluated;
@@ -220,6 +220,7 @@ export class Evaluator {
   }
 
   private divide(left: TreeNode, right: TreeNode): TreeNode {
+    if (isOne(right)) return left;
     const original = new Divide(left, right);
 
     if (left.type === "UNDEFINED" || right.type === "UNDEFINED") {
@@ -227,7 +228,6 @@ export class Evaluator {
     }
 
     if (isZero(right)) return new Undefined(original);
-    if (isOne(right)) return left;
     if (isZero(left)) return ZERO;
     if (isNumerical(left) && isNumerical(right)) {
       const evaluated = evaluateNumericDivide(left, right);
