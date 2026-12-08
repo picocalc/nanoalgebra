@@ -59,7 +59,7 @@ function parseQuadraticSurd(node: Add | Subtract): QuadraticSurd | null {
 export function hasRadical(node: TreeNode): boolean {
   if (node.type === "POWER") {
     const exp = tryToFraction(node.right);
-    if (exp !== null && exp.denominator !== 1n) return true;
+    if (exp && exp.denominator !== 1n) return true;
     return hasRadical(node.left) || hasRadical(node.right);
   }
   if (isAddOrSubtract(node) || isMultiplyOrDivide(node)) {

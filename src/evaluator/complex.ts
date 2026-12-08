@@ -5,7 +5,6 @@ import {
   isI,
   isNegativeNumber,
   isNegativeOne,
-  isNumerical,
   isOne,
   isZero,
   tryGetIntegerValue,
@@ -213,7 +212,7 @@ export function tryComplexPower(
     return ctx.multiply(ctx.power(left, parts.re), trig);
   }
 
-  if (!isNumerical(right) || !isNegativeNumber(left)) return null;
+  if (!isNegativeNumber(left)) return null;
 
   const exp = tryToFraction(right);
   if (!exp || exp.denominator === 1n) return null;
