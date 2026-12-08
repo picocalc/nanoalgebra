@@ -43,16 +43,25 @@ function areOperandListsEqual(left: TreeNode[], right: TreeNode[]): boolean {
   });
 }
 
+const ODD_FUNCTIONS = new Set(["sin", "tan"]);
+const EVEN_FUNCTIONS = new Set(["abs", "cos"]);
+
 export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
   if (
     left.type === "FUNCTION" &&
     right.type === "FUNCTION" &&
     left.args.length === 1 &&
-    right.args.length === 1 &&
-    ((left.name === "floor" && right.name === "ceil") ||
-      (left.name === "ceil" && right.name === "floor"))
+    right.args.length === 1
   ) {
-    return isNegateEqual(left.arg, right.arg);
+    if (
+      (left.name === "floor" && right.name === "ceil") ||
+      (left.name === "ceil" && right.name === "floor")
+    ) {
+      return isNegateEqual(left.args[0], right.args[0]);
+    }
+    if (left.name === right.name && ODD_FUNCTIONS.has(left.name)) {
+      return isNegateEqual(left.args[0], right.args[0]);
+    }
   }
   if (
     left.type === "POWER" &&
@@ -102,7 +111,7 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
     if (left.name !== right.name || left.args.length !== right.args.length) {
       return false;
     }
-    if (left.name === "abs" && left.args.length === 1) {
+    if (EVEN_FUNCTIONS.has(left.name) && left.args.length === 1) {
       const [l] = left.args;
       const [r] = right.args;
       return isEqual(l, r) || isNegateEqual(l, r);

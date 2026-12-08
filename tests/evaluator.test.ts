@@ -1538,6 +1538,39 @@ describe("evaluate", () => {
       expect(printNode(simplify("sin(x) / tan(x)"))).toBe("cos(x)");
 
       expect(printNode(simplify("sin(a) / cos(b)"))).toBe("sin(a) / cos(b)");
+
+      expect(printNode(simplify("sin(-x)"))).toBe("-sin(x)");
+      expect(printNode(simplify("cos(-x)"))).toBe("cos(x)");
+      expect(printNode(simplify("tan(-x)"))).toBe("-tan(x)");
+
+      expect(printNode(simplify("sin(x) + sin(-x)"))).toBe("0");
+      expect(printNode(simplify("cos(x) - cos(-x)"))).toBe("0");
+      expect(printNode(simplify("tan(x) + tan(-x)"))).toBe("0");
+
+      expect(printNode(simplify("sin(a - b) + sin(b - a)"))).toBe("0");
+      expect(printNode(simplify("cos(a - b) - cos(b - a)"))).toBe("0");
+      expect(printNode(simplify("tan(a - b) + tan(b - a)"))).toBe("0");
+
+      expect(printNode(simplify("sin(a - b) / cos(b - a)"))).toBe("tan(a - b)");
+      expect(printNode(simplify("tan(a - b) * cos(b - a)"))).toBe("sin(a - b)");
+      expect(printNode(simplify("sin(a - b) / tan(b - a)"))).toBe(
+        "-cos(a - b)",
+      );
+      expect(printNode(simplify("cos(a - b) * tan(b - a)"))).toBe(
+        "-sin(a - b)",
+      );
+    });
+
+    it("handles sin, cos and tan functions with abs function", () => {
+      expect(printNode(simplify("abs(sin(a - b)) - abs(sin(b - a))"))).toBe(
+        "0",
+      );
+      expect(printNode(simplify("abs(cos(a - b)) - abs(cos(b - a))"))).toBe(
+        "0",
+      );
+      expect(printNode(simplify("abs(tan(a - b)) - abs(tan(b - a))"))).toBe(
+        "0",
+      );
     });
   });
 

@@ -165,23 +165,27 @@ function tryMergeFactorPair(
     return [ctx.power(combinedBase, a.exp)];
   }
 
-  if (
-    a.abs === b.abs &&
-    a.base.type === "FUNCTION" &&
-    b.base.type === "FUNCTION" &&
-    isEqual(a.base.arg, b.base.arg)
-  ) {
-    const trigFn = tryMergeTrigBase(a.base, b.base, isDivide);
-    if (trigFn) {
-      return [
-        packBase(ctx, new FunctionCall(trigFn, [a.base.arg]), a.exp, a.abs),
-      ];
+  if (a.base.type !== "FUNCTION" || b.base.type !== "FUNCTION") return null;
+
+  const eq = isEqual(a.base.arg, b.base.arg);
+  const eqNeg = !eq && isNegateEqual(a.base.arg, b.base.arg);
+
+  if (a.abs === b.abs && (eq || eqNeg)) {
+    const fn = tryMergeTrigBase(a.base, b.base, isDivide);
+    if (fn) {
+      const res = packBase(
+        ctx,
+        new FunctionCall(fn, [a.base.arg]),
+        a.exp,
+        a.abs,
+      );
+      return eqNeg && b.base.name === "tan" ? [ctx.negate(res)] : [res];
     }
   }
 
   if (!isDivide) return null;
 
-  if (isFunction(a.base, "factorial") && isFunction(b.base, "factorial")) {
+  if (a.base.name === "factorial" && b.base.name === "factorial") {
     const n = tryGetIntegerValue(a.base.arg);
     const m = tryGetIntegerValue(b.base.arg);
     if (n === null || m === null || n < 0n || m < 0n) return null;
@@ -191,7 +195,7 @@ function tryMergeFactorPair(
     return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
   }
 
-  if (isFunction(a.base, "log") && isFunction(b.base, "log")) {
+  if (a.base.name === "log" && b.base.name === "log") {
     const exact = tryRationalLog(a.base.arg, b.base.arg);
     if (exact) return [ctx.power(exact, a.exp)];
   }

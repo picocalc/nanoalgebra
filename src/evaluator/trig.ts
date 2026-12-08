@@ -1,4 +1,4 @@
-import { isPi, isZero } from "#lib/assertions";
+import { isNegativeNumber, isPi, isZero } from "#lib/assertions";
 import { HALF, ONE, SQRT_THREE, THREE, TWO, ZERO } from "#lib/constants";
 import { tryToFraction } from "#lib/convert";
 import type { TreeNode } from "#lib/nodes";
@@ -23,7 +23,10 @@ export function evaluateTrig(
 ): TreeNode {
   const original = new FunctionCall(fn, [node]);
   if (isZero(node)) return fn === "cos" ? ONE : ZERO;
-  if (ctx.domain.isNegative(node)) {
+  if (
+    isNegativeNumber(node) ||
+    (node.type === "MULTIPLY" && isNegativeNumber(node.left))
+  ) {
     const call = evaluateTrig(ctx, fn, ctx.negate(node));
     return fn === "cos" ? call : ctx.negate(call);
   }
