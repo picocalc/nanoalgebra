@@ -1530,6 +1530,7 @@ describe("evaluate", () => {
       expect(printNode(simplify("cos(x)^2 + sin(x)^2"))).toBe("1");
       expect(printNode(simplify("sin(x)^2 + 1 + cos(x)^2"))).toBe("2");
       expect(printNode(simplify("cos(x)^2 + 1 + sin(x)^2"))).toBe("2");
+      expect(printNode(simplify("3sin(2x)^2 + 3cos(2x)^2"))).toBe("3");
 
       expect(printNode(simplify("sin(x) / cos(x)"))).toBe("tan(x)");
       expect(printNode(simplify("cos(x) * tan(x)"))).toBe("sin(x)");
