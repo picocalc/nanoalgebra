@@ -16,7 +16,6 @@ import { FunctionCall, Integer, Power } from "#lib/nodes";
 import { lcm } from "#math/lcm";
 
 import { extractFactors, getBaseAndExp } from "./ast";
-import { isComplexSum } from "./complex";
 import type { EvalContext } from "./context";
 import { tryRationalLog } from "./logarithms";
 import { evaluateNumericDivide, evaluateNumericMultiply } from "./numeric";
@@ -90,8 +89,6 @@ function tryMergeFactorPair(
   const negBase = !sameBase && isNegateEqual(a.base, b.base);
 
   if (sameBase || negBase) {
-    if (!isDivide && isComplexSum(ctx, a.base)) return null;
-
     const bExp = isDivide ? ctx.negate(b.exp) : b.exp;
 
     if (a.abs === b.abs) {

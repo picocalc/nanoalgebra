@@ -16,7 +16,7 @@ import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
 import { FunctionCall, Power } from "#lib/nodes";
 
 import type { Term } from "./ast";
-import { extractFactors, extractTerms } from "./ast";
+import { extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import type { EvalContext } from "./context";
 import { evaluateTrig } from "./trig";
 
@@ -49,18 +49,6 @@ export function toComplexParts(
   return ctx.domain.isReal(re) && ctx.domain.isReal(im) ? { re, im } : null;
 }
 
-/**
- * Avoid using if possible
- */
-export function isComplexSum(
-  ctx: EvalContext,
-  node: TreeNode,
-): node is Add | Subtract {
-  if (!isAddOrSubtract(node)) return false;
-  const parts = toComplexParts(ctx, node);
-  return !!parts && !isZero(parts.im);
-}
-
 export function buildComplex(
   ctx: EvalContext,
   re: TreeNode,
@@ -79,7 +67,7 @@ export function conjugateComplex(
   return buildComplex(ctx, pair.re, ctx.negate(pair.im));
 }
 
-export function multiplyComplex(
+function multiplyComplex(
   ctx: EvalContext,
   a: ComplexPair,
   b: ComplexPair,
@@ -90,6 +78,48 @@ export function multiplyComplex(
   const bc = ctx.multiply(a.im, b.re);
 
   return { re: ctx.subtract(ac, bd), im: ctx.add(ad, bc) };
+}
+
+export function tryExpandComplexProduct(
+  ctx: EvalContext,
+  factors: readonly TreeNode[],
+): TreeNode | null {
+  if (!ctx.domain.complex || !factors.some(isAddOrSubtract)) return null;
+
+  const parts: ComplexPair[] = [];
+  let hasComplexSum = false;
+
+  for (const factor of factors) {
+    const pair = toComplexParts(ctx, factor);
+    if (!pair) return null;
+    if (isAddOrSubtract(factor) && !isZero(pair.im)) hasComplexSum = true;
+    parts.push(pair);
+  }
+
+  if (!hasComplexSum) return null;
+
+  const product = parts.reduce((acc, p) => multiplyComplex(ctx, acc, p));
+  return buildComplex(ctx, product.re, product.im);
+}
+
+export function rationalizeComplexDenominator(
+  ctx: EvalContext,
+  factor: TreeNode,
+): { conj: TreeNode; norm: TreeNode } | null {
+  if (!ctx.domain.complex) return null;
+
+  const { base, exp } = getBaseAndExp(factor);
+  if (isI(base) && ctx.domain.isInteger(exp)) {
+    return { conj: ctx.power(base, negate(exp)), norm: ONE };
+  }
+
+  if (!isAddOrSubtract(factor)) return null;
+  const parts = toComplexParts(ctx, factor);
+  if (!parts || isZero(parts.im)) return null;
+
+  const conj = conjugateComplex(ctx, parts);
+  const norm = ctx.addSquares(parts.re, parts.im);
+  return { conj, norm };
 }
 
 function mapSumTerms(

@@ -9,7 +9,7 @@ import {
   isZero,
 } from "#lib/assertions";
 import { E, ONE, ZERO } from "#lib/constants";
-import { negate, normalizeDecimal, tryToFraction } from "#lib/convert";
+import { normalizeDecimal, tryToFraction } from "#lib/convert";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import {
   Add,
@@ -25,15 +25,13 @@ import {
 
 import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import {
-  buildComplex,
-  conjugateComplex,
   evaluateConj,
   evaluateIm,
   evaluateRe,
-  isComplexSum,
-  multiplyComplex,
+  rationalizeComplexDenominator,
   toComplexParts,
   tryComplexPower,
+  tryExpandComplexProduct,
 } from "./complex";
 import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
@@ -317,18 +315,8 @@ export class Evaluator {
     const t2 = extractFactors(right);
     const allProductFactors = [...t1.parts, ...t2.parts];
 
-    if (
-      this.domain.complex &&
-      allProductFactors.some((f) => isComplexSum(this.ctx, f))
-    ) {
-      const parts = allProductFactors.map((f) => toComplexParts(this.ctx, f));
-      if (parts.every((p) => !!p)) {
-        const product = parts.reduce((acc, p) =>
-          multiplyComplex(this.ctx, acc, p),
-        );
-        return buildComplex(this.ctx, product.re, product.im);
-      }
-    }
+    const complexProduct = tryExpandComplexProduct(this.ctx, allProductFactors);
+    if (complexProduct) return complexProduct;
 
     if (
       allProductFactors.some(isAddOrSubtract) &&
@@ -372,35 +360,12 @@ export class Evaluator {
       return this.divide(this.multiply(left, right.right), right.left);
     }
 
-    const num = extractFactors(left);
     const den = extractFactors(right);
 
-    const iFactor = den.factors.find((f) => {
-      const { base, exp } = getBaseAndExp(f);
-      return isI(base) && this.domain.isInteger(exp);
-    });
-    if (iFactor) {
-      const { base, exp } = getBaseAndExp(iFactor);
-      const invI = this.power(base, negate(exp));
-      const restDen = den.factors.filter((f) => f !== iFactor);
-      const newDen = this.ctx.multiplyAll([den.coeff, ...restDen]);
-      return this.divide(this.multiply(left, invI), newDen);
-    }
-
-    const complexDenFactor = this.domain.complex
-      ? den.factors.find((f) => isComplexSum(this.ctx, f))
-      : undefined;
-    if (complexDenFactor) {
-      const parts = toComplexParts(this.ctx, complexDenFactor)!;
-      const conj = conjugateComplex(this.ctx, parts);
-      const norm = this.ctx.addSquares(parts.re, parts.im);
-      const restDen = den.factors.filter((f) => f !== complexDenFactor);
-      const newDen = this.ctx.multiplyAll([den.coeff, norm, ...restDen]);
-      return this.divide(this.multiply(left, conj), newDen);
-    }
-
     for (const factor of den.factors) {
-      const rationalized = rationalizeRadicalDenominator(this.ctx, factor);
+      const rationalized =
+        rationalizeComplexDenominator(this.ctx, factor) ??
+        rationalizeRadicalDenominator(this.ctx, factor);
       if (rationalized) {
         const { conj, norm } = rationalized;
         const restDen = den.factors.filter((f) => f !== factor);
@@ -416,6 +381,8 @@ export class Evaluator {
       });
       return this.ctx.buildSum(addTerms(terms.flatMap((t) => extractTerms(t))));
     }
+
+    const num = extractFactors(left);
 
     if (num.factors.length === 0) {
       const factor = den.factors.length === 1 ? den.factors[0] : undefined;
