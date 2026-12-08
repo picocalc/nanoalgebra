@@ -1,7 +1,7 @@
 import {
   isAddOrSubtract,
-  isNegativeNumber,
   isNumerical,
+  startsWithNegSign,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
 import { negate, tryToFraction } from "#lib/convert";
@@ -41,11 +41,9 @@ export function evaluateFloorCeil(
 ): TreeNode {
   if (ctx.domain.isInteger(node)) return node;
   if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
-  if (node.type === "MULTIPLY" && isNegativeNumber(node.left)) {
+  if (startsWithNegSign(node)) {
     return negate(
-      new FunctionCall(op === "floor" ? "ceil" : "floor", [
-        ctx.multiply(negate(node.left), node.right),
-      ]),
+      new FunctionCall(op === "floor" ? "ceil" : "floor", [ctx.negate(node)]),
     );
   }
   if (isAddOrSubtract(node)) {

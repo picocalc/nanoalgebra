@@ -96,6 +96,14 @@ export function isOddInteger(node: TreeNode): boolean {
   return !!(int && int & 1n);
 }
 
+export function startsWithNegSign(node: TreeNode): boolean {
+  if (node.type === "UNDEFINED") return startsWithNegSign(node.node);
+  if (isNegativeNumber(node)) return true;
+  if (isMultiplyOrDivide(node) || isAddOrSubtract(node))
+    return startsWithNegSign(node.left);
+  return false;
+}
+
 export function isEvenRoot(exp: TreeNode): boolean {
   if (exp.type === "FRACTION") return exp.denominator % 2n === 0n;
   if (exp.type !== "DECIMAL") return false;

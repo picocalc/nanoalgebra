@@ -1294,7 +1294,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("floor(a - b) + ceil(b - a)"))).toBe("0");
       expect(printNode(simplify("floor(a - b) / ceil(b - a)"))).toBe("-1");
 
+      expect(printNode(simplify("floor(a + b) + ceil(-a - b)"))).toBe("0");
+      expect(printNode(simplify("floor(-a - b) + ceil(a + b)"))).toBe("0");
+
       expect(printNode(simplify("floor(1 - x)"))).toBe("-ceil(x) + 1");
+      expect(printNode(simplify("floor(1 - a - b)"))).toBe("-ceil(a + b) + 1");
 
       expect(printNode(simplify("floor(5000!)"))).toBe("5000!");
       expect(printNode(simplify("ceil(5000!)"))).toBe("5000!");
@@ -1547,6 +1551,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("sin(x) + sin(-x)"))).toBe("0");
       expect(printNode(simplify("cos(x) - cos(-x)"))).toBe("0");
       expect(printNode(simplify("tan(x) + tan(-x)"))).toBe("0");
+
+      expect(printNode(simplify("sin(-a - b)"))).toBe("-sin(a + b)");
+      expect(printNode(simplify("cos(-a - b)"))).toBe("cos(a + b)");
+      expect(printNode(simplify("tan(-a - b)"))).toBe("-tan(a + b)");
 
       expect(printNode(simplify("sin(a - b) + sin(b - a)"))).toBe("0");
       expect(printNode(simplify("cos(a - b) - cos(b - a)"))).toBe("0");

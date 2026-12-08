@@ -363,9 +363,11 @@ export class Evaluator {
     const den = extractFactors(right);
 
     for (const factor of den.factors) {
-      const rationalized =
-        rationalizeComplexDenominator(this.ctx, factor) ??
-        rationalizeRadicalDenominator(this.ctx, factor);
+      const { base, exp } = getBaseAndExp(factor);
+      const rationalized = this.domain.isNegative(exp)
+        ? { conj: this.power(base, this.ctx.negate(exp)), norm: ONE }
+        : (rationalizeComplexDenominator(this.ctx, factor) ??
+          rationalizeRadicalDenominator(this.ctx, factor));
       if (!rationalized) continue;
       const { conj, norm } = rationalized;
       const restDen = den.factors.filter((f) => f !== factor);
