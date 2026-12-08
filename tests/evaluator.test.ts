@@ -18,7 +18,7 @@ function expectUndefined(
   return expect(printed);
 }
 
-describe("evaluate", () => {
+describe("simplify", () => {
   it("handles a number", () => {
     expect(printNode(simplify("1"))).toBe("1");
   });
