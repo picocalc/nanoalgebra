@@ -1560,6 +1560,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("cos(a - b) * tan(b - a)"))).toBe(
         "-sin(a - b)",
       );
+
+      expect(printNode(simplify("sqrt(sin(x)^2)"))).toBe("abs(sin(x))");
+      expect(printNode(simplify("sqrt(cos(x)^2)"))).toBe("abs(cos(x))");
+      expect(printNode(simplify("sqrt(tan(x)^2)"))).toBe("abs(tan(x))");
     });
 
     it("handles sin, cos and tan functions with abs function", () => {
@@ -1832,6 +1836,10 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("im(-conj(z))", options))).toBe("im(z)");
       expect(printNode(simplify("conj(-conj(z))", options))).toBe("-z");
+
+      expect(printNode(simplify("(re(z)^2)^(1/3)", options))).toBe(
+        "(re(z)^2)^(1/3)",
+      );
     });
 
     it("handles re, im and conj functions with abs function in complex domain", () => {

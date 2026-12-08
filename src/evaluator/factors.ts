@@ -244,12 +244,9 @@ export function tryDistributePower(
       return ctx.power(ctx.abs(base), newExp);
     }
 
-    if (
-      (ctx.domain.complex && !ctx.domain.isPositive(base) && !isExpInteger) ||
-      ctx.domain.losesEvenRoot(base, newExp, innerExp)
-    ) {
+    if (ctx.domain.losesEvenRoot(base, newExp, innerExp)) return null;
+    if (ctx.domain.complex && !ctx.domain.isPositive(base) && !isExpInteger)
       return null;
-    }
 
     return ctx.power(base, newExp);
   }
