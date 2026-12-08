@@ -1533,6 +1533,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("cos(x) * tan(x)"))).toBe("sin(x)");
       expect(printNode(simplify("tan(x) * cos(x)"))).toBe("sin(x)");
       expect(printNode(simplify("sin(x) / tan(x)"))).toBe("cos(x)");
+
+      expect(printNode(simplify("sin(a) / cos(b)"))).toBe("sin(a) / cos(b)");
     });
   });
 

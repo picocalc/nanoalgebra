@@ -171,7 +171,8 @@ function tryMergeFactorPair(
   if (
     a.abs === b.abs &&
     a.base.type === "FUNCTION" &&
-    b.base.type === "FUNCTION"
+    b.base.type === "FUNCTION" &&
+    isEqual(a.base.arg, b.base.arg)
   ) {
     const trigFn = tryMergeTrigBase(a.base, b.base, isDivide);
     if (trigFn) {
