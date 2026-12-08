@@ -168,6 +168,19 @@ function tryMergeFactorPair(
     return [ctx.power(combinedBase, a.exp)];
   }
 
+  if (
+    a.abs === b.abs &&
+    a.base.type === "FUNCTION" &&
+    b.base.type === "FUNCTION"
+  ) {
+    const trigFn = tryMergeTrigBase(a.base, b.base, isDivide);
+    if (trigFn) {
+      return [
+        packBase(ctx, new FunctionCall(trigFn, [a.base.arg]), a.exp, a.abs),
+      ];
+    }
+  }
+
   if (!isDivide) return null;
 
   if (isFunction(a.base, "factorial") && isFunction(b.base, "factorial")) {
@@ -183,6 +196,27 @@ function tryMergeFactorPair(
   if (isFunction(a.base, "log") && isFunction(b.base, "log")) {
     const exact = tryRationalLog(a.base.arg, b.base.arg);
     if (exact) return [ctx.power(exact, a.exp)];
+  }
+
+  return null;
+}
+
+function tryMergeTrigBase(
+  a: FunctionCall,
+  b: FunctionCall,
+  isDivide: boolean,
+): "sin" | "cos" | "tan" | null {
+  if (isDivide) {
+    if (a.name === "sin" && b.name === "cos") return "tan";
+    if (a.name === "sin" && b.name === "tan") return "cos";
+    return null;
+  }
+
+  if (
+    (a.name === "cos" && b.name === "tan") ||
+    (a.name === "tan" && b.name === "cos")
+  ) {
+    return "sin";
   }
 
   return null;
