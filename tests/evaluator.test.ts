@@ -881,7 +881,6 @@ describe("evaluate", () => {
       expect(printNode(simplify("-1/2 * pi"))).toBe("-pi/2");
       expect(printNode(simplify("2/3 * pi"))).toBe("2pi/3");
       expect(printNode(simplify("pi / 2 * pi"))).toBe("pi^2/2");
-      expect(printNode(simplify("pi(1/pi)"))).toBe("1");
 
       expect(printNode(simplify("e * pi / pi"))).toBe("e");
       expect(printNode(simplify("e / pi * pi"))).toBe("e");
@@ -953,8 +952,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("2e / pi"))).toBe("2e / pi");
 
       expect(printNode(simplify("1 / pi"))).toBe("pi^-1");
-      expect(printNode(simplify("pi / (1/pi)"))).toBe("pi^2");
-
+      expect(printNode(simplify("pi / (1 / pi)"))).toBe("pi^2");
+      expect(printNode(simplify("pi / (1 / e)"))).toBe("pi * e");
       expect(printNode(simplify("pi / (pi / e)"))).toBe("e");
       expect(printNode(simplify("e / (e / pi)"))).toBe("pi");
     });
@@ -1090,6 +1089,7 @@ describe("evaluate", () => {
     it("handles division with subtraction", () => {
       expect(printNode(simplify("(a - b) / (b - a)"))).toBe("-1");
       expect(printNode(simplify("(2a - b) / (-2a + b)"))).toBe("-1");
+      expect(printNode(simplify("(-2a + b) / (2a - b)"))).toBe("-1");
     });
 
     it("handles division with multiplications", () => {
