@@ -193,9 +193,7 @@ export function evaluatePowerMod(
 ): Integer | null {
   const mod = tryGetIntegerValue(right);
   const exp = tryGetIntegerValue(power.right);
-  if (mod === null || mod === 0n || exp === null || exp <= 0n) {
-    return null;
-  }
+  if (!mod || !exp || exp <= 0n) return null;
 
   const m = mod < 0n ? -mod : mod;
   if (m === 1n) return ZERO;
