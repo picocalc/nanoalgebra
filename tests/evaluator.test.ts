@@ -1089,6 +1089,7 @@ describe("evaluate", () => {
 
     it("handles division with subtraction", () => {
       expect(printNode(simplify("(a - b) / (b - a)"))).toBe("-1");
+      expect(printNode(simplify("(2a - b) / (-2a + b)"))).toBe("-1");
     });
 
     it("handles division with multiplications", () => {
