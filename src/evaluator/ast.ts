@@ -1,7 +1,9 @@
 import {
   isAbovePowThreshold,
+  isFunction,
   isNumerical,
   isOne,
+  isTwo,
   isZero,
 } from "#lib/assertions";
 import { ONE } from "#lib/constants";
@@ -101,10 +103,29 @@ export function addTerms(terms: Term[]): Term[] {
         mergedWithExisting = true;
         break;
       }
+      if (
+        isEqual(existing.coeff, term.coeff) &&
+        isPythagoreanPair(existing.body, term.body)
+      ) {
+        output.splice(i, 1);
+        terms.push({ coeff: existing.coeff, body: ONE });
+        mergedWithExisting = true;
+        break;
+      }
     }
 
     if (!mergedWithExisting) output.push(term);
   }
 
   return output;
+}
+
+export function isPythagoreanPair(a: TreeNode, b: TreeNode): boolean {
+  if (a.type !== "POWER" || b.type !== "POWER") return false;
+  if (!isTwo(a.right) || !isTwo(b.right)) return false;
+  return (
+    ((isFunction(a.left, "sin") && isFunction(b.left, "cos")) ||
+      (isFunction(a.left, "cos") && isFunction(b.left, "sin"))) &&
+    isEqual(a.left.arg, b.left.arg)
+  );
 }

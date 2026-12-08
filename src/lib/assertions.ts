@@ -28,6 +28,11 @@ export function isOne(node: TreeNode): boolean {
   return false;
 }
 
+export function isTwo(node: TreeNode): boolean {
+  if (node.type === "INTEGER") return node.value === 2n;
+  return false;
+}
+
 export function isNegativeOne(node: TreeNode): boolean {
   if (node.type === "INTEGER") return node.value === -1n;
   return false;
