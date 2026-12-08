@@ -54,6 +54,10 @@ export function isE(node: TreeNode): node is SymbolNode<"e"> {
   return node.type === "SYMBOL" && node.name === "e";
 }
 
+export function isPi(node: TreeNode): node is SymbolNode<"pi"> {
+  return node.type === "SYMBOL" && node.name === "pi";
+}
+
 export function isAddOrSubtract(node: TreeNode): node is Add | Subtract {
   return node.type === "ADD" || node.type === "SUBTRACT";
 }

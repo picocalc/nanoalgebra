@@ -1462,6 +1462,38 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(abs(a)^b)"))).toBe("abs(a)^b");
       expect(printNode(simplify("im(abs(a)^b)"))).toBe("0");
     });
+
+    it("handles sin, cos and tan functions", () => {
+      expect(printNode(simplify("sin(-pi)"))).toBe("0");
+      expect(printNode(simplify("sin(-pi/2)"))).toBe("-1");
+      expect(printNode(simplify("sin(0)"))).toBe("0");
+      expect(printNode(simplify("sin(pi/2)"))).toBe("1");
+      expect(printNode(simplify("sin(pi)"))).toBe("0");
+      expect(printNode(simplify("sin(3pi/2)"))).toBe("-1");
+      expect(printNode(simplify("sin(2pi)"))).toBe("0");
+      expect(printNode(simplify("sin(1e100pi)"))).toBe("0");
+      expect(printNode(simplify("sin(pi/7)"))).toBe("sin(pi/7)");
+
+      expect(printNode(simplify("cos(-pi)"))).toBe("-1");
+      expect(printNode(simplify("cos(-pi/2)"))).toBe("0");
+      expect(printNode(simplify("cos(0)"))).toBe("1");
+      expect(printNode(simplify("cos(pi/2)"))).toBe("0");
+      expect(printNode(simplify("cos(pi)"))).toBe("-1");
+      expect(printNode(simplify("cos(3pi/2)"))).toBe("0");
+      expect(printNode(simplify("cos(2pi)"))).toBe("1");
+      expect(printNode(simplify("cos(1e100pi)"))).toBe("1");
+      expect(printNode(simplify("cos(pi/7)"))).toBe("cos(pi/7)");
+
+      expect(printNode(simplify("tan(-pi)"))).toBe("0");
+      expect(printNode(simplify("tan(-pi/2)"))).toBe("undefined");
+      expect(printNode(simplify("tan(0)"))).toBe("0");
+      expect(printNode(simplify("tan(pi/2)"))).toBe("undefined");
+      expect(printNode(simplify("tan(pi)"))).toBe("0");
+      expect(printNode(simplify("tan(3pi/2)"))).toBe("undefined");
+      expect(printNode(simplify("tan(2pi)"))).toBe("0");
+      expect(printNode(simplify("tan(1e100pi)"))).toBe("0");
+      expect(printNode(simplify("tan(pi/7)"))).toBe("tan(pi/7)");
+    });
   });
 
   describe("complex domain", () => {

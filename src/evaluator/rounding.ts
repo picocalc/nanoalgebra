@@ -36,8 +36,8 @@ function evaluateNumericFloorCeil(
 
 export function evaluateFloorCeil(
   ctx: EvalContext,
-  node: TreeNode,
   op: "floor" | "ceil",
+  node: TreeNode,
 ): TreeNode {
   if (ctx.domain.isInteger(node)) return node;
   if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
@@ -64,7 +64,7 @@ export function evaluateFloorCeil(
     if (intTerms.length > 0) {
       if (nonIntTerms.length === 0) return node;
       return ctx.addTerms(
-        evaluateFloorCeil(ctx, ctx.buildSum(nonIntTerms), op),
+        evaluateFloorCeil(ctx, op, ctx.buildSum(nonIntTerms)),
         intTerms,
       );
     }

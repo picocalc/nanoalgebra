@@ -61,6 +61,7 @@ import {
   tryDenestQuadraticSurd,
 } from "./radicals";
 import { evaluateFloorCeil } from "./rounding";
+import { evaluateTrig } from "./trig";
 
 export { constants } from "./domain";
 export type EvaluatorOptions = DomainOptions;
@@ -128,7 +129,10 @@ export class Evaluator {
         if (name === "sqrt") return this.ctx.sqrt(args[0]);
         if (name === "exp") return this.power(E, args[0]);
         if (name === "floor" || name === "ceil") {
-          return evaluateFloorCeil(this.ctx, args[0], name);
+          return evaluateFloorCeil(this.ctx, name, args[0]);
+        }
+        if (name === "sin" || name === "cos" || name === "tan") {
+          return evaluateTrig(this.ctx, name, args[0]);
         }
         if (name === "factorial") return factorial(args[0]);
         return simplified;
