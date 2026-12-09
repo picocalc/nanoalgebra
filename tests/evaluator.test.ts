@@ -268,6 +268,10 @@ describe("simplify", () => {
       expect(printNode(simplify("1e1000000 * 3"))).toBe("3e1000000");
       expect(printNode(simplify("1e1000000 / 2e999999"))).toBe("5");
       expect(printNode(simplify("1e-1000000 / 2e-1000000"))).toBe("1/2");
+      expect(printNode(simplify("3e1000000 / 2e100000"))).toBe("1.5e900000");
+      expect(printNode(simplify("2e1000000 / 3e100000"))).toBe(
+        "2/3 * 1e900000",
+      );
 
       expect(printNode(simplify("1e1000000 + 5 - (1e1000000 + 2)"))).toBe("3");
 
