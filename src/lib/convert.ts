@@ -16,6 +16,8 @@ export function negate(node: TreeNode) {
   if (node.type === "MULTIPLY") {
     if (node.right.type === "UNDEFINED") return node;
     if (isNegativeOne(node.left)) return node.right;
+    if (isNumerical(node.left))
+      return new Multiply(negate(node.left), node.right);
   }
   return new Multiply(MINUS_ONE, node);
 }

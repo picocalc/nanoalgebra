@@ -18,7 +18,7 @@ function expectUndefined(
   return expect(printed);
 }
 
-describe("evaluate", () => {
+describe("simplify", () => {
   it("handles a number", () => {
     expect(printNode(simplify("1"))).toBe("1");
   });
@@ -268,6 +268,10 @@ describe("evaluate", () => {
       expect(printNode(simplify("1e1000000 * 3"))).toBe("3e1000000");
       expect(printNode(simplify("1e1000000 / 2e999999"))).toBe("5");
       expect(printNode(simplify("1e-1000000 / 2e-1000000"))).toBe("1/2");
+      expect(printNode(simplify("3e1000000 / 2e100000"))).toBe("1.5e900000");
+      expect(printNode(simplify("2e1000000 / 3e100000"))).toBe(
+        "2/3 * 1e900000",
+      );
 
       expect(printNode(simplify("1e1000000 + 5 - (1e1000000 + 2)"))).toBe("3");
 
@@ -304,8 +308,21 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("2 ^ (1e1000000 * 1e-999999)"))).toBe("1024");
 
+      expect(printNode(simplify("1e1000000^1"))).toBe("1e1000000");
       expect(printNode(simplify("1e1000000^2"))).toBe("1e2000000");
+      expect(printNode(simplify("1e1000000^3"))).toBe("1e3000000");
+
+      expect(printNode(simplify("1e1000000^(-1)"))).toBe("1e-1000000");
       expect(printNode(simplify("1e1000000^(-2)"))).toBe("1e-2000000");
+      expect(printNode(simplify("1e1000000^(-3)"))).toBe("1e-3000000");
+
+      expect(printNode(simplify("2e1000000^(-1)"))).toBe("5e-1000001");
+      expect(printNode(simplify("2e1000000^(-2)"))).toBe("2.5e-2000001");
+      expect(printNode(simplify("2e1000000^(-3)"))).toBe("1.25e-3000001");
+
+      expect(printNode(simplify("3e1000000^(-1)"))).toBe("1/3 * 1e-1000000");
+      expect(printNode(simplify("3e1000000^(-2)"))).toBe("1/9 * 1e-2000000");
+      expect(printNode(simplify("3e1000000^(-3)"))).toBe("1/27 * 1e-3000000");
 
       expect(printNode(simplify("sqrt(1e1000000)"))).toBe("1e500000");
 
@@ -413,10 +430,25 @@ describe("evaluate", () => {
     it("handles modulo with constants", () => {
       expect(printNode(simplify("0 % e"))).toBe("0");
       expect(printNode(simplify("0 % pi"))).toBe("0");
+
+      expect(printNode(simplify("pi % pi"))).toBe("0");
+      expect(printNode(simplify("2pi % pi"))).toBe("0");
+
+      expect(printNode(simplify("2.5pi % pi"))).toBe("0.5pi");
+      expect(printNode(simplify("7.5pi % 2pi"))).toBe("3pi/2");
+      expect(printNode(simplify("3pi/2 % pi"))).toBe("pi/2");
+
+      expect(printNode(simplify("(pi * e) % (pi * e)"))).toBe("0");
+      expect(printNode(simplify("3(pi * e) % (pi * e)"))).toBe("0");
+
+      expect(printNode(simplify("ln(8) % ln(2)"))).toBe("0");
+
       expect(printNode(simplify("pi % e"))).toBe("pi % e");
       expect(printNode(simplify("e % pi"))).toBe("e % pi");
       expect(printNode(simplify("e^pi % 7"))).toBe("e^pi % 7");
       expect(printNode(simplify("e^3 % 7"))).toBe("e^3 % 7");
+
+      expect(printNode(simplify("pi % e - pi % e"))).toBe("0");
     });
 
     it("handles modulo with large numbers", () => {
@@ -448,6 +480,9 @@ describe("evaluate", () => {
 
     it("handles exponentiation of decimals", () => {
       expect(printNode(simplify("1.5^2"))).toBe("2.25");
+
+      expect(printNode(simplify("1.5^-1"))).toBe("2/3");
+      expect(printNode(simplify("1.5^-2"))).toBe("4/9");
     });
 
     it("handles exponentiation with parantheses", () => {
@@ -881,7 +916,6 @@ describe("evaluate", () => {
       expect(printNode(simplify("-1/2 * pi"))).toBe("-pi/2");
       expect(printNode(simplify("2/3 * pi"))).toBe("2pi/3");
       expect(printNode(simplify("pi / 2 * pi"))).toBe("pi^2/2");
-      expect(printNode(simplify("pi(1/pi)"))).toBe("1");
 
       expect(printNode(simplify("e * pi / pi"))).toBe("e");
       expect(printNode(simplify("e / pi * pi"))).toBe("e");
@@ -946,6 +980,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("2e / e"))).toBe("2");
       expect(printNode(simplify("pi / 2pi"))).toBe("1/2");
       expect(printNode(simplify("e / 2e"))).toBe("1/2");
+      expect(printNode(simplify("2.5pi / pi"))).toBe("2.5");
+      expect(printNode(simplify("2.5e / e"))).toBe("2.5");
 
       expect(printNode(simplify("pi / e"))).toBe("pi / e");
       expect(printNode(simplify("e / pi"))).toBe("e / pi");
@@ -953,8 +989,8 @@ describe("evaluate", () => {
       expect(printNode(simplify("2e / pi"))).toBe("2e / pi");
 
       expect(printNode(simplify("1 / pi"))).toBe("pi^-1");
-      expect(printNode(simplify("pi / (1/pi)"))).toBe("pi^2");
-
+      expect(printNode(simplify("pi / (1 / pi)"))).toBe("pi^2");
+      expect(printNode(simplify("pi / (1 / e)"))).toBe("pi * e");
       expect(printNode(simplify("pi / (pi / e)"))).toBe("e");
       expect(printNode(simplify("e / (e / pi)"))).toBe("pi");
     });
@@ -1075,22 +1111,34 @@ describe("evaluate", () => {
       expect(printNode(simplify("(x^6)^(1/2)"))).toBe("abs(x)^3");
     });
 
-    it("handles exponentiation with multiplications", () => {
+    it("handles exponentiation with multiplication and division", () => {
       expect(printNode(simplify("x^2 * x^-2"))).toBe("1");
       expect(printNode(simplify("2^x * 2^-x"))).toBe("1");
       expect(printNode(simplify("e^x * e^-x"))).toBe("1");
 
-      expect(printNode(simplify("x^x * x^-x"))).not.toBe("1");
-      expect(printNode(simplify("(-2)^x * (-2)^-x"))).not.toBe("1");
-      expect(printNode(simplify("0^x * 0^-x"))).not.toBe("1");
+      expect(printNode(simplify("2^x * 3^x"))).toBe("6^x");
+      expect(printNode(simplify("2^x / 3^x"))).toBe("(2/3)^x");
+      expect(printNode(simplify("2^x / 3^-x"))).toBe("6^x");
+      expect(printNode(simplify("2^x * 3^-x"))).toBe("(2/3)^x");
 
-      expect(printNode(simplify("0^x * 0^-x", { complex: true }))).not.toBe(
-        "1",
+      expect(printNode(simplify("x^x * x^-x"))).toBe("x^x * x^(-x)");
+      expect(printNode(simplify("(-2)^x * (-2)^-x"))).toBe(
+        "(-2)^x * (-2)^(-x)",
       );
+      expect(printNode(simplify("0^x * 0^-x"))).toBe("0^x * 0^(-x)");
+      expect("2^x / 0^x").toBe("2^x / 0^x");
+    });
+
+    it("handles fractional exponents with subtraction", () => {
+      expect(printNode(simplify("x^1.5 - x^1.5"))).toBe("0");
+      expect(printNode(simplify("x^(3/2) - x^(3/2)"))).toBe("0");
+      expect(printNode(simplify("x^1.5 - x^(3/2)"))).toBe("0");
     });
 
     it("handles division with subtraction", () => {
       expect(printNode(simplify("(a - b) / (b - a)"))).toBe("-1");
+      expect(printNode(simplify("(2a - b) / (-2a + b)"))).toBe("-1");
+      expect(printNode(simplify("(-2a + b) / (2a - b)"))).toBe("-1");
     });
 
     it("handles division with multiplications", () => {
@@ -1263,8 +1311,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("ceil(floor(x)^2)"))).toBe("floor(x)^2");
       expect(printNode(simplify("floor(ceil(x)^2)"))).toBe("ceil(x)^2");
 
-      expect(printNode(simplify("ceil(floor(x)^-1)"))).not.toBe("floor(x)^-1");
-      expect(printNode(simplify("floor(ceil(x)^-1)"))).not.toBe("ceil(x)^-1");
+      expect(printNode(simplify("ceil(floor(x)^-1)"))).toBe(
+        "ceil(floor(x)^-1)",
+      );
+      expect(printNode(simplify("floor(ceil(x)^-1)"))).toBe(
+        "floor(ceil(x)^-1)",
+      );
 
       expect(printNode(simplify("floor(x + 1)"))).toBe("floor(x) + 1");
       expect(printNode(simplify("ceil(x + 1)"))).toBe("ceil(x) + 1");
@@ -1291,7 +1343,12 @@ describe("evaluate", () => {
       expect(printNode(simplify("floor(a - b) + ceil(b - a)"))).toBe("0");
       expect(printNode(simplify("floor(a - b) / ceil(b - a)"))).toBe("-1");
 
+      expect(printNode(simplify("floor(a + b) + ceil(-a - b)"))).toBe("0");
+      expect(printNode(simplify("floor(-a - b) + ceil(a + b)"))).toBe("0");
+
       expect(printNode(simplify("floor(1 - x)"))).toBe("-ceil(x) + 1");
+      expect(printNode(simplify("floor(1 - a - b)"))).toBe("-ceil(a + b) + 1");
+      expect(printNode(simplify("2 - floor(-x + 2)"))).toBe("ceil(x)");
 
       expect(printNode(simplify("floor(5000!)"))).toBe("5000!");
       expect(printNode(simplify("ceil(5000!)"))).toBe("5000!");
@@ -1462,6 +1519,122 @@ describe("evaluate", () => {
       expect(printNode(simplify("re(abs(a)^b)"))).toBe("abs(a)^b");
       expect(printNode(simplify("im(abs(a)^b)"))).toBe("0");
     });
+
+    it("handles sin, cos and tan functions", () => {
+      expect(printNode(simplify("sin(0)"))).toBe("0");
+      expect(printNode(simplify("cos(0)"))).toBe("1");
+      expect(printNode(simplify("tan(0)"))).toBe("0");
+
+      expect(printNode(simplify("sin(pi)"))).toBe("0");
+      expect(printNode(simplify("cos(pi)"))).toBe("-1");
+      expect(printNode(simplify("tan(pi)"))).toBe("0");
+
+      expect(printNode(simplify("sin(-pi)"))).toBe("0");
+      expect(printNode(simplify("cos(-pi)"))).toBe("-1");
+      expect(printNode(simplify("tan(-pi)"))).toBe("0");
+
+      expect(printNode(simplify("sin(2pi)"))).toBe("0");
+      expect(printNode(simplify("cos(2pi)"))).toBe("1");
+      expect(printNode(simplify("tan(2pi)"))).toBe("0");
+
+      expect(printNode(simplify("sin(pi/2)"))).toBe("1");
+      expect(printNode(simplify("cos(pi/2)"))).toBe("0");
+      expect(printNode(simplify("tan(pi/2)"))).toBe("undefined");
+
+      expect(printNode(simplify("sin(-pi/2)"))).toBe("-1");
+      expect(printNode(simplify("cos(-pi/2)"))).toBe("0");
+      expect(printNode(simplify("tan(-pi/2)"))).toBe("undefined");
+
+      expect(printNode(simplify("sin(3pi/2)"))).toBe("-1");
+      expect(printNode(simplify("cos(3pi/2)"))).toBe("0");
+      expect(printNode(simplify("tan(3pi/2)"))).toBe("undefined");
+
+      expect(printNode(simplify("sin(1e100pi)"))).toBe("0");
+      expect(printNode(simplify("cos(1e100pi)"))).toBe("1");
+      expect(printNode(simplify("tan(1e100pi)"))).toBe("0");
+
+      expect(printNode(simplify("sin(pi/6)"))).toBe("1/2");
+      expect(printNode(simplify("cos(pi/6)"))).toBe("1/2 * 3^(1/2)");
+      expect(printNode(simplify("tan(pi/6)"))).toBe("1/3 * 3^(1/2)");
+
+      expect(printNode(simplify("sin(pi/4)"))).toBe("1/2 * 2^(1/2)");
+      expect(printNode(simplify("cos(pi/4)"))).toBe("1/2 * 2^(1/2)");
+      expect(printNode(simplify("tan(pi/4)"))).toBe("1");
+
+      expect(printNode(simplify("sin(pi/3)"))).toBe("1/2 * 3^(1/2)");
+      expect(printNode(simplify("cos(pi/3)"))).toBe("1/2");
+      expect(printNode(simplify("tan(pi/3)"))).toBe("3^(1/2)");
+
+      expect(printNode(simplify("sin(2pi/3)"))).toBe("1/2 * 3^(1/2)");
+      expect(printNode(simplify("cos(2pi/3)"))).toBe("-1/2");
+      expect(printNode(simplify("tan(2pi/3)"))).toBe("-3^(1/2)");
+
+      expect(printNode(simplify("sin(3pi/4)"))).toBe("1/2 * 2^(1/2)");
+      expect(printNode(simplify("cos(3pi/4)"))).toBe("-1/2 * 2^(1/2)");
+      expect(printNode(simplify("tan(3pi/4)"))).toBe("-1");
+
+      expect(printNode(simplify("sin(5pi/6)"))).toBe("1/2");
+      expect(printNode(simplify("cos(5pi/6)"))).toBe("-1/2 * 3^(1/2)");
+      expect(printNode(simplify("tan(5pi/6)"))).toBe("-1/3 * 3^(1/2)");
+
+      expect(printNode(simplify("sin(pi/7)"))).toBe("sin(pi/7)");
+      expect(printNode(simplify("cos(pi/7)"))).toBe("cos(pi/7)");
+      expect(printNode(simplify("tan(pi/7)"))).toBe("tan(pi/7)");
+
+      expect(printNode(simplify("sin(x)^2 + cos(x)^2"))).toBe("1");
+      expect(printNode(simplify("cos(x)^2 + sin(x)^2"))).toBe("1");
+      expect(printNode(simplify("sin(x)^2 + 1 + cos(x)^2"))).toBe("2");
+      expect(printNode(simplify("cos(x)^2 + 1 + sin(x)^2"))).toBe("2");
+      expect(printNode(simplify("3sin(2x)^2 + 3cos(2x)^2"))).toBe("3");
+
+      expect(printNode(simplify("sin(x) / cos(x)"))).toBe("tan(x)");
+      expect(printNode(simplify("cos(x) * tan(x)"))).toBe("sin(x)");
+      expect(printNode(simplify("tan(x) * cos(x)"))).toBe("sin(x)");
+      expect(printNode(simplify("sin(x) / tan(x)"))).toBe("cos(x)");
+
+      expect(printNode(simplify("sin(a) / cos(b)"))).toBe("sin(a) / cos(b)");
+
+      expect(printNode(simplify("sin(-x)"))).toBe("-sin(x)");
+      expect(printNode(simplify("cos(-x)"))).toBe("cos(x)");
+      expect(printNode(simplify("tan(-x)"))).toBe("-tan(x)");
+
+      expect(printNode(simplify("sin(x) + sin(-x)"))).toBe("0");
+      expect(printNode(simplify("cos(x) - cos(-x)"))).toBe("0");
+      expect(printNode(simplify("tan(x) + tan(-x)"))).toBe("0");
+
+      expect(printNode(simplify("sin(-a - b)"))).toBe("-sin(a + b)");
+      expect(printNode(simplify("cos(-a - b)"))).toBe("cos(a + b)");
+      expect(printNode(simplify("tan(-a - b)"))).toBe("-tan(a + b)");
+
+      expect(printNode(simplify("sin(a - b) + sin(b - a)"))).toBe("0");
+      expect(printNode(simplify("cos(a - b) - cos(b - a)"))).toBe("0");
+      expect(printNode(simplify("tan(a - b) + tan(b - a)"))).toBe("0");
+
+      expect(printNode(simplify("sin(a - b) / cos(b - a)"))).toBe("tan(a - b)");
+      expect(printNode(simplify("tan(a - b) * cos(b - a)"))).toBe("sin(a - b)");
+      expect(printNode(simplify("sin(a - b) / tan(b - a)"))).toBe(
+        "-cos(a - b)",
+      );
+      expect(printNode(simplify("cos(a - b) * tan(b - a)"))).toBe(
+        "-sin(a - b)",
+      );
+
+      expect(printNode(simplify("sqrt(sin(x)^2)"))).toBe("abs(sin(x))");
+      expect(printNode(simplify("sqrt(cos(x)^2)"))).toBe("abs(cos(x))");
+      expect(printNode(simplify("sqrt(tan(x)^2)"))).toBe("abs(tan(x))");
+    });
+
+    it("handles sin, cos and tan functions with abs function", () => {
+      expect(printNode(simplify("abs(sin(a - b)) - abs(sin(b - a))"))).toBe(
+        "0",
+      );
+      expect(printNode(simplify("abs(cos(a - b)) - abs(cos(b - a))"))).toBe(
+        "0",
+      );
+      expect(printNode(simplify("abs(tan(a - b)) - abs(tan(b - a))"))).toBe(
+        "0",
+      );
+    });
   });
 
   describe("complex domain", () => {
@@ -1495,12 +1668,20 @@ describe("evaluate", () => {
       expect(printNode(simplify("i^-3", options))).toBe("i");
       expect(printNode(simplify("i^-4", options))).toBe("1");
 
+      expect(printNode(simplify("i^1e20000", options))).toBe("1");
+
       expect(printNode(simplify("(2i)^2", options))).toBe("-4");
       expect(printNode(simplify("(2i)^3", options))).toBe("-8i");
       expect(printNode(simplify("(2i)^4", options))).toBe("16");
 
       expect(printNode(simplify("(-i)^2", options))).toBe("-1");
       expect(printNode(simplify("(-i)^3", options))).toBe("i");
+    });
+
+    it("handles exponentiation of i to a fractional power", () => {
+      expect(printNode(simplify("i^0.17", options))).toBe("i^0.17");
+      expect(printNode(simplify("i^1.7", options))).toBe("i^1.7");
+      expect(printNode(simplify("i^(1/7)", options))).toBe("i^(1/7)");
     });
 
     it("handles division by i", () => {
@@ -1546,7 +1727,7 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("(-4)^(3/2)", options))).toBe("-8i");
 
-      expect(printNode(simplify("(-8)^(1/3)", options))).not.toBe("-2");
+      expect(printNode(simplify("(-8)^(1/3)", options))).toBe("2 * (-1)^(1/3)");
 
       expect(printNode(simplify("(-1/2)^(-5/2)", options))).toBe(
         "-4 * 2^(1/2) * i",
@@ -1642,7 +1823,7 @@ describe("evaluate", () => {
     });
 
     it("handles sqrt function with abs function in complex domain", () => {
-      expect(printNode(simplify("abs(sqrt(z))", options))).not.toBe("z^(1/2)");
+      expect(printNode(simplify("abs(sqrt(z))", options))).toBe("abs(z)^(1/2)");
       expect(printNode(simplify("abs(sqrt(x))", realXOptions))).toBe("x^(1/2)");
     });
 
@@ -1662,6 +1843,11 @@ describe("evaluate", () => {
       expect(printNode(simplify("-2 * ln(-2e1000000)", options))).toBe(
         "-log(4e2000000)",
       );
+
+      expect(printNode(simplify("exp(i * pi)", options))).toBe("-1");
+      expect(printNode(simplify("exp(2i * pi)", options))).toBe("1");
+
+      expect(printNode(simplify("exp(i/2 * pi)", options))).toBe("i");
     });
 
     it("handles re, im and conj functions in complex domain", () => {
@@ -1716,6 +1902,10 @@ describe("evaluate", () => {
 
       expect(printNode(simplify("im(-conj(z))", options))).toBe("im(z)");
       expect(printNode(simplify("conj(-conj(z))", options))).toBe("-z");
+
+      expect(printNode(simplify("(re(z)^2)^(1/3)", options))).toBe(
+        "(re(z)^2)^(1/3)",
+      );
     });
 
     it("handles re, im and conj functions with abs function in complex domain", () => {

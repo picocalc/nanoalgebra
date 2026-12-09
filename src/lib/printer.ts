@@ -1,9 +1,8 @@
 import {
   isAbovePowThreshold,
   isAddOrSubtract,
-  isMultiplyOrDivide,
-  isNegativeNumber,
   isNumerical,
+  startsWithNegSign,
 } from "./assertions";
 import type { BinaryNode, Decimal, DefinedNodeType, TreeNode } from "./nodes";
 
@@ -28,13 +27,6 @@ function getPrecedence(node: TreeNode) {
 
 function isRightAssociative(node: BinaryNode) {
   return node.type === "POWER";
-}
-
-function startsWithNegSign(node: TreeNode): boolean {
-  if (node.type === "UNDEFINED") return startsWithNegSign(node.node);
-  if (isNegativeNumber(node)) return true;
-  if (isMultiplyOrDivide(node)) return startsWithNegSign(node.left);
-  return false;
 }
 
 function startsWithDigit(node: TreeNode): boolean {
@@ -101,15 +93,7 @@ function printNode(node: TreeNode, u = false): string {
           isAddOrSubtract(right) ||
           right.type === "DIVIDE" ||
           right.type === "MOD" ||
-          (right.type === "MULTIPLY" &&
-            !(
-              isNumerical(right.left) &&
-              (right.right.type === "SYMBOL" ||
-                (right.right.type === "FUNCTION" &&
-                  !startsWithDigit(right.right)) ||
-                (right.right.type === "POWER" &&
-                  right.right.left.type === "SYMBOL"))
-            ));
+          (right.type === "MULTIPLY" && !isNumerical(right.left));
         const r = needsParens
           ? `(${printNode(right, u)})`
           : printNode(right, u);

@@ -1,65 +1,16 @@
-import {
-  isAddOrSubtract,
-  isHalf,
-  isMultiplyOrDivide,
-  isNegativeNumber,
-  isNumerical,
-  isOne,
-  isZero,
-} from "#lib/assertions";
-import { HALF, I, ONE, TWO } from "#lib/constants";
+import { isAddOrSubtract, isMultiplyOrDivide, isZero } from "#lib/assertions";
+import { ONE } from "#lib/constants";
 import { tryToFraction } from "#lib/convert";
-import type { Add, NumericalNode, Subtract, TreeNode } from "#lib/nodes";
-import { Power, Undefined } from "#lib/nodes";
+import type { TreeNode } from "#lib/nodes";
 
 import type { Term } from "./ast";
-import { addTerms, extractFactors, extractTerms, getBaseAndExp } from "./ast";
+import { addTerms, extractTerms } from "./ast";
 import type { EvalContext } from "./context";
-import {
-  evaluateIntegerPower,
-  evaluateNumericBinary,
-  evaluateNumericDivide,
-  evaluateNumericMultiply,
-  evaluateNumericPower,
-} from "./numeric";
-
-type QuadraticSurd = { a: NumericalNode; b: NumericalNode; c: NumericalNode };
-
-function parseQuadraticSurd(node: Add | Subtract): QuadraticSurd | null {
-  const terms = extractTerms(node);
-  if (terms.length !== 2) return null;
-
-  let a: NumericalNode | undefined;
-  let b: NumericalNode | undefined | null;
-  let c: NumericalNode | undefined;
-
-  for (const term of terms) {
-    if (!isNumerical(term.coeff)) return null;
-
-    if (isOne(term.body)) {
-      a = term.coeff;
-      continue;
-    }
-
-    const { coeff, factors } = extractFactors(term.body);
-    if (!isNumerical(coeff) || factors.length !== 1) return null;
-
-    const { base, exp } = getBaseAndExp(factors[0]!);
-    if (!isHalf(exp) || !isNumerical(base) || isNegativeNumber(base)) {
-      return null;
-    }
-
-    b = evaluateNumericMultiply(term.coeff, coeff);
-    c = base;
-  }
-
-  return a && b && c ? { a, b, c } : null;
-}
 
 export function hasRadical(node: TreeNode): boolean {
   if (node.type === "POWER") {
     const exp = tryToFraction(node.right);
-    if (exp !== null && exp.denominator !== 1n) return true;
+    if (exp && exp.denominator !== 1n) return true;
     return hasRadical(node.left) || hasRadical(node.right);
   }
   if (isAddOrSubtract(node) || isMultiplyOrDivide(node)) {
@@ -109,49 +60,4 @@ export function rationalizeRadicalDenominator(
 
   const conj = ctx.subtract(u, v);
   return { conj, norm };
-}
-
-export function tryDenestQuadraticSurd(
-  ctx: EvalContext,
-  node: Add | Subtract,
-): TreeNode | null {
-  const parsed = parseQuadraticSurd(node);
-  if (!parsed) return null;
-  const { a, b, c } = parsed;
-
-  const aSq = evaluateIntegerPower(a, 2n);
-  const bSq = evaluateIntegerPower(b, 2n);
-  if (!isNumerical(aSq) || !isNumerical(bSq)) return null;
-
-  const bSqC = evaluateNumericMultiply(bSq, c);
-  if (!bSqC) return null;
-
-  const disc = evaluateNumericBinary(aSq, bSqC, true);
-  if (!disc || isNegativeNumber(disc)) return null;
-
-  if (isNegativeNumber(a)) {
-    if (!ctx.domain.complex) return new Undefined(new Power(node, HALF));
-    const sum = ctx.buildSum(extractTerms(node, true));
-    if (!isAddOrSubtract(sum)) return null;
-    const inner = tryDenestQuadraticSurd(ctx, sum);
-    return inner ? ctx.multiply(inner, I) : null;
-  }
-
-  const d = evaluateNumericPower(disc, HALF);
-  if (!d || !isNumerical(d)) return null;
-
-  const sum = evaluateNumericBinary(a, d);
-  const diff = evaluateNumericBinary(a, d, true);
-  if (!sum || !diff) return null;
-
-  const x = evaluateNumericDivide(sum, TWO);
-  const y = evaluateNumericDivide(diff, TWO);
-  if (!x || !y) return null;
-
-  const sqrtX = ctx.sqrt(x);
-  const sqrtY = ctx.sqrt(y);
-
-  return isNegativeNumber(b)
-    ? ctx.subtract(sqrtX, sqrtY)
-    : ctx.add(sqrtX, sqrtY);
 }

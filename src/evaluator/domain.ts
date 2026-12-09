@@ -40,6 +40,17 @@ export class Domain {
     if (isNumerical(node)) return true;
     if (node.type === "SYMBOL") return this.of(node) !== "complex";
     if (node.type === "FUNCTION") {
+      if (node.name === "log") return this.isPositive(node.arg);
+      if (
+        node.name === "sin" ||
+        node.name === "cos" ||
+        node.name === "tan" ||
+        node.name === "factorial" ||
+        node.name === "floor" ||
+        node.name === "ceil"
+      ) {
+        return this.isReal(node.arg);
+      }
       return node.name === "abs" || node.name === "re" || node.name === "im";
     }
     if (isAddOrSubtract(node) || node.type === "MULTIPLY") {

@@ -1,10 +1,10 @@
 import {
   isAddOrSubtract,
+  isE,
   isFunction,
   isI,
   isNegativeNumber,
   isNegativeOne,
-  isNumerical,
   isOne,
   isZero,
   tryGetIntegerValue,
@@ -15,8 +15,9 @@ import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
 import { FunctionCall, Power } from "#lib/nodes";
 
 import type { Term } from "./ast";
-import { extractFactors, extractTerms } from "./ast";
+import { extractFactors, extractTerms, getBaseAndExp } from "./ast";
 import type { EvalContext } from "./context";
+import { evaluateTrig } from "./trig";
 
 export type ComplexPair = { re: TreeNode; im: TreeNode };
 
@@ -47,15 +48,6 @@ export function toComplexParts(
   return ctx.domain.isReal(re) && ctx.domain.isReal(im) ? { re, im } : null;
 }
 
-export function isComplexSum(
-  ctx: EvalContext,
-  node: TreeNode,
-): node is Add | Subtract {
-  if (!isAddOrSubtract(node)) return false;
-  const parts = toComplexParts(ctx, node);
-  return !!parts && !isZero(parts.im);
-}
-
 export function buildComplex(
   ctx: EvalContext,
   re: TreeNode,
@@ -74,7 +66,7 @@ export function conjugateComplex(
   return buildComplex(ctx, pair.re, ctx.negate(pair.im));
 }
 
-export function multiplyComplex(
+function multiplyComplex(
   ctx: EvalContext,
   a: ComplexPair,
   b: ComplexPair,
@@ -85,6 +77,48 @@ export function multiplyComplex(
   const bc = ctx.multiply(a.im, b.re);
 
   return { re: ctx.subtract(ac, bd), im: ctx.add(ad, bc) };
+}
+
+export function tryExpandComplexProduct(
+  ctx: EvalContext,
+  factors: readonly TreeNode[],
+): TreeNode | null {
+  if (!ctx.domain.complex || !factors.some(isAddOrSubtract)) return null;
+
+  const parts: ComplexPair[] = [];
+  let hasComplexSum = false;
+
+  for (const factor of factors) {
+    const pair = toComplexParts(ctx, factor);
+    if (!pair) return null;
+    if (isAddOrSubtract(factor) && !isZero(pair.im)) hasComplexSum = true;
+    parts.push(pair);
+  }
+
+  if (!hasComplexSum) return null;
+
+  const product = parts.reduce((acc, p) => multiplyComplex(ctx, acc, p));
+  return buildComplex(ctx, product.re, product.im);
+}
+
+export function rationalizeComplexDenominator(
+  ctx: EvalContext,
+  factor: TreeNode,
+): { conj: TreeNode; norm: TreeNode } | null {
+  if (!ctx.domain.complex) return null;
+
+  const { base, exp } = getBaseAndExp(factor);
+  if (isI(base) && ctx.domain.isInteger(exp)) {
+    return { conj: ctx.power(base, negate(exp)), norm: ONE };
+  }
+
+  if (!isAddOrSubtract(factor)) return null;
+  const parts = toComplexParts(ctx, factor);
+  if (!parts || isZero(parts.im)) return null;
+
+  const conj = conjugateComplex(ctx, parts);
+  const norm = ctx.addSquares(parts.re, parts.im);
+  return { conj, norm };
 }
 
 function mapSumTerms(
@@ -150,23 +184,39 @@ export function tryComplexPower(
   left: DefinedNode,
   right: DefinedNode,
 ): TreeNode | null {
-  const expInt = tryGetIntegerValue(right);
-  if (expInt && isI(left)) {
-    switch (expInt & 3n) {
-      case 0n:
-        return ONE;
-      case 1n:
-        return left;
-      case 2n:
-        return MINUS_ONE;
-      default:
-        return negate(left);
+  if (isI(left)) {
+    if (right.type === "DECIMAL" && right.exponent >= 2n) return ONE;
+
+    const expInt = tryGetIntegerValue(right);
+    if (expInt) {
+      switch (expInt & 3n) {
+        case 0n:
+          return ONE;
+        case 1n:
+          return left;
+        case 2n:
+          return MINUS_ONE;
+        default:
+          return negate(left);
+      }
     }
   }
 
-  if (!ctx.domain.complex || !isNumerical(right) || !isNegativeNumber(left)) {
-    return null;
+  if (!ctx.domain.complex) return null;
+
+  if (isE(left)) {
+    const parts = toComplexParts(ctx, right);
+    if (!parts || isZero(parts.im)) return null;
+
+    const cosIm = evaluateTrig(ctx, "cos", parts.im);
+    const sinIm = evaluateTrig(ctx, "sin", parts.im);
+    if (cosIm.type === "FUNCTION" || sinIm.type === "FUNCTION") return null;
+
+    const trig = buildComplex(ctx, cosIm, sinIm);
+    return ctx.multiply(ctx.power(left, parts.re), trig);
   }
+
+  if (!isNegativeNumber(left)) return null;
 
   const exp = tryToFraction(right);
   if (!exp || exp.denominator === 1n) return null;
@@ -177,5 +227,5 @@ export function tryComplexPower(
     return ctx.multiply(c, I);
   }
   if (isNegativeOne(left)) return new Power(left, right);
-  return ctx.multiply(mag, negate(right));
+  return ctx.multiply(mag, ctx.power(MINUS_ONE, right));
 }

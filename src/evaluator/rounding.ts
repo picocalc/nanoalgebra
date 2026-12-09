@@ -1,10 +1,10 @@
 import {
   isAddOrSubtract,
-  isNegativeNumber,
   isNumerical,
+  startsWithNegSign,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import { negate, tryToFraction } from "#lib/convert";
+import { tryToFraction } from "#lib/convert";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { Integer, FunctionCall } from "#lib/nodes";
 
@@ -36,17 +36,14 @@ function evaluateNumericFloorCeil(
 
 export function evaluateFloorCeil(
   ctx: EvalContext,
-  node: TreeNode,
   op: "floor" | "ceil",
+  node: TreeNode,
 ): TreeNode {
   if (ctx.domain.isInteger(node)) return node;
   if (isNumerical(node)) return evaluateNumericFloorCeil(node, op);
-  if (node.type === "MULTIPLY" && isNegativeNumber(node.left)) {
-    return negate(
-      new FunctionCall(op === "floor" ? "ceil" : "floor", [
-        ctx.multiply(negate(node.left), node.right),
-      ]),
-    );
+  if (startsWithNegSign(node)) {
+    const reversedOp = op === "floor" ? "ceil" : "floor";
+    return ctx.negate(evaluateFloorCeil(ctx, reversedOp, ctx.negate(node)));
   }
   if (isAddOrSubtract(node)) {
     const terms = extractTerms(node);
@@ -64,7 +61,7 @@ export function evaluateFloorCeil(
     if (intTerms.length > 0) {
       if (nonIntTerms.length === 0) return node;
       return ctx.addTerms(
-        evaluateFloorCeil(ctx, ctx.buildSum(nonIntTerms), op),
+        evaluateFloorCeil(ctx, op, ctx.buildSum(nonIntTerms)),
         intTerms,
       );
     }

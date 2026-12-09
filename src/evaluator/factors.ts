@@ -1,5 +1,4 @@
 import {
-  isEvenRoot,
   isFunction,
   isNegativeNumber,
   isNumerical,
@@ -10,13 +9,12 @@ import {
 import { MINUS_ONE, ONE } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
-import { factorialQuotient } from "#lib/factorial";
-import type { DefinedNode, TreeNode } from "#lib/nodes";
+import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
+import { factorialQuotient } from "#math/factorial";
 import { lcm } from "#math/lcm";
 
-import { extractFactors, getBaseAndExp } from "./ast";
-import { isComplexSum } from "./complex";
+import { getBaseAndExp } from "./ast";
 import type { EvalContext } from "./context";
 import { tryRationalLog } from "./logarithms";
 import { evaluateNumericDivide, evaluateNumericMultiply } from "./numeric";
@@ -90,8 +88,6 @@ function tryMergeFactorPair(
   const negBase = !sameBase && isNegateEqual(a.base, b.base);
 
   if (sameBase || negBase) {
-    if (!isDivide && isComplexSum(ctx, a.base)) return null;
-
     const bExp = isDivide ? ctx.negate(b.exp) : b.exp;
 
     if (a.abs === b.abs) {
@@ -153,24 +149,48 @@ function tryMergeFactorPair(
     return merged;
   }
 
-  if (!isEqual(a.exp, b.exp)) return null;
+  const sameExp = isEqual(a.exp, b.exp);
+  const negExp = !sameExp && isNegateEqual(a.exp, b.exp);
+  if (!sameExp && !negExp) return null;
 
+  const useDivide = isDivide !== negExp;
   if (
     isNumerical(a.base) &&
     isNumerical(b.base) &&
     (!ctx.domain.isInteger(a.exp) || isOne(a.exp)) &&
+    !(useDivide && isZero(b.base)) &&
     (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
   ) {
-    const combinedBase = isDivide
+    const combinedBase = useDivide
       ? evaluateNumericDivide(a.base, b.base)
       : evaluateNumericMultiply(a.base, b.base);
     if (!combinedBase) return null;
     return [ctx.power(combinedBase, a.exp)];
   }
 
+  if (!sameExp) return null;
+
+  if (a.base.type !== "FUNCTION" || b.base.type !== "FUNCTION") return null;
+
+  const eq = isEqual(a.base.arg, b.base.arg);
+  const eqNeg = !eq && isNegateEqual(a.base.arg, b.base.arg);
+
+  if (a.abs === b.abs && (eq || eqNeg)) {
+    const fn = tryMergeTrigBase(a.base, b.base, isDivide);
+    if (fn) {
+      const res = packBase(
+        ctx,
+        new FunctionCall(fn, [a.base.arg]),
+        a.exp,
+        a.abs,
+      );
+      return eqNeg && b.base.name === "tan" ? [ctx.negate(res)] : [res];
+    }
+  }
+
   if (!isDivide) return null;
 
-  if (isFunction(a.base, "factorial") && isFunction(b.base, "factorial")) {
+  if (a.base.name === "factorial" && b.base.name === "factorial") {
     const n = tryGetIntegerValue(a.base.arg);
     const m = tryGetIntegerValue(b.base.arg);
     if (n === null || m === null || n < 0n || m < 0n) return null;
@@ -180,7 +200,7 @@ function tryMergeFactorPair(
     return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
   }
 
-  if (isFunction(a.base, "log") && isFunction(b.base, "log")) {
+  if (a.base.name === "log" && b.base.name === "log") {
     const exact = tryRationalLog(a.base.arg, b.base.arg);
     if (exact) return [ctx.power(exact, a.exp)];
   }
@@ -188,78 +208,22 @@ function tryMergeFactorPair(
   return null;
 }
 
-export function tryDistributePower(
-  ctx: EvalContext,
-  left: DefinedNode,
-  right: DefinedNode,
-): TreeNode | null {
-  const isExpInteger = ctx.domain.isInteger(right);
-
-  if (left.type === "POWER") {
-    const base = left.left;
-    const innerExp = left.right;
-    const newExp = ctx.multiply(innerExp, right);
-
-    if (
-      ctx.domain.isReal(base) &&
-      ctx.domain.isEvenInteger(innerExp) &&
-      isEvenRoot(right)
-    ) {
-      return ctx.power(ctx.abs(base), newExp);
-    }
-
-    if (
-      (ctx.domain.complex && !ctx.domain.isPositive(base) && !isExpInteger) ||
-      ctx.domain.losesEvenRoot(base, newExp, innerExp)
-    ) {
-      return null;
-    }
-
-    return ctx.power(base, newExp);
+function tryMergeTrigBase(
+  a: FunctionCall,
+  b: FunctionCall,
+  isDivide: boolean,
+): "sin" | "cos" | "tan" | null {
+  if (isDivide) {
+    if (a.name === "sin" && b.name === "cos") return "tan";
+    if (a.name === "sin" && b.name === "tan") return "cos";
+    return null;
   }
 
-  if (left.type === "MULTIPLY" && isNumerical(right)) {
-    const isUnrestricted =
-      isExpInteger || (!ctx.domain.complex && !isEvenRoot(right));
-
-    const splittable: TreeNode[] = [];
-    const remaining: TreeNode[] = [];
-
-    for (const factor of extractFactors(left).parts) {
-      if (isUnrestricted || ctx.domain.isPositive(factor)) {
-        splittable.push(factor);
-      } else {
-        remaining.push(factor);
-      }
-    }
-
-    // At most one non-positive factor can still be split safely (e.g. (4x)^(1/2) -> 2x^(1/2))
-    if (remaining.length === 1) {
-      splittable.push(remaining.pop()!);
-    }
-
-    if (splittable.length > 0) {
-      const positiveCount = splittable.filter((f) =>
-        ctx.domain.isPositive(f),
-      ).length;
-      let simplifiedAny =
-        isExpInteger ||
-        (splittable.length > 1 && positiveCount >= splittable.length - 1);
-
-      const powered = splittable.map((f) => {
-        const raw = new Power(f, right);
-        const res = ctx.power(f, right);
-        if (!isEqual(res, raw)) simplifiedAny = true;
-        return res;
-      });
-
-      if (simplifiedAny) {
-        if (remaining.length > 0) {
-          powered.push(ctx.power(ctx.multiplyAll(remaining), right));
-        }
-        return ctx.multiplyAll(powered);
-      }
-    }
+  if (
+    (a.name === "cos" && b.name === "tan") ||
+    (a.name === "tan" && b.name === "cos")
+  ) {
+    return "sin";
   }
 
   return null;

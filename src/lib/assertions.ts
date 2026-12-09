@@ -28,6 +28,11 @@ export function isOne(node: TreeNode): boolean {
   return false;
 }
 
+export function isTwo(node: TreeNode): boolean {
+  if (node.type === "INTEGER") return node.value === 2n;
+  return false;
+}
+
 export function isNegativeOne(node: TreeNode): boolean {
   if (node.type === "INTEGER") return node.value === -1n;
   return false;
@@ -52,6 +57,10 @@ export function isI(node: TreeNode): node is SymbolNode<"i"> {
 
 export function isE(node: TreeNode): node is SymbolNode<"e"> {
   return node.type === "SYMBOL" && node.name === "e";
+}
+
+export function isPi(node: TreeNode): node is SymbolNode<"pi"> {
+  return node.type === "SYMBOL" && node.name === "pi";
 }
 
 export function isAddOrSubtract(node: TreeNode): node is Add | Subtract {
@@ -85,6 +94,14 @@ export function isEvenInteger(node: TreeNode): boolean {
 export function isOddInteger(node: TreeNode): boolean {
   const int = tryGetIntegerValue(node);
   return !!(int && int & 1n);
+}
+
+export function startsWithNegSign(node: TreeNode): boolean {
+  if (node.type === "UNDEFINED") return startsWithNegSign(node.node);
+  if (isNegativeNumber(node)) return true;
+  if (isMultiplyOrDivide(node) || isAddOrSubtract(node))
+    return startsWithNegSign(node.left);
+  return false;
 }
 
 export function isEvenRoot(exp: TreeNode): boolean {

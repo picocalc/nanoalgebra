@@ -1,5 +1,5 @@
 import { isAddOrSubtract, isEvenInteger, isOddInteger } from "./assertions";
-import { negate } from "./convert";
+import { negate, tryToFraction } from "./convert";
 import type { TreeNode } from "./nodes";
 
 function flattenAdditive(
@@ -43,16 +43,25 @@ function areOperandListsEqual(left: TreeNode[], right: TreeNode[]): boolean {
   });
 }
 
+const ODD_FUNCTIONS = new Set(["sin", "tan"]);
+const EVEN_FUNCTIONS = new Set(["abs", "cos"]);
+
 export function isNegateEqual(left: TreeNode, right: TreeNode): boolean {
   if (
     left.type === "FUNCTION" &&
     right.type === "FUNCTION" &&
     left.args.length === 1 &&
-    right.args.length === 1 &&
-    ((left.name === "floor" && right.name === "ceil") ||
-      (left.name === "ceil" && right.name === "floor"))
+    right.args.length === 1
   ) {
-    return isNegateEqual(left.arg, right.arg);
+    if (
+      (left.name === "floor" && right.name === "ceil") ||
+      (left.name === "ceil" && right.name === "floor")
+    ) {
+      return isNegateEqual(left.arg, right.arg);
+    }
+    if (left.name === right.name && ODD_FUNCTIONS.has(left.name)) {
+      return isNegateEqual(left.arg, right.arg);
+    }
   }
   if (
     left.type === "POWER" &&
@@ -84,6 +93,14 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
       left.denominator === right.denominator
     );
   }
+  if (left.type === "DECIMAL" && right.type === "FRACTION") {
+    const f = tryToFraction(left);
+    return !!f && isEqual(f, right);
+  }
+  if (left.type === "FRACTION" && right.type === "DECIMAL") {
+    const f = tryToFraction(right);
+    return !!f && isEqual(left, f);
+  }
   if (left.type === "POWER" && right.type === "POWER") {
     if (!isEqual(left.right, right.right)) return false;
     if (isEqual(left.left, right.left)) return true;
@@ -95,14 +112,17 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
   if (isAddOrSubtract(left) && isAddOrSubtract(right)) {
     return areOperandListsEqual(flattenAdditive(left), flattenAdditive(right));
   }
-  if (left.type === "DIVIDE" && right.type === "DIVIDE") {
+  if (
+    (left.type === "DIVIDE" && right.type === "DIVIDE") ||
+    (left.type === "MOD" && right.type === "MOD")
+  ) {
     return isEqual(left.left, right.left) && isEqual(left.right, right.right);
   }
   if (left.type === "FUNCTION" && right.type === "FUNCTION") {
     if (left.name !== right.name || left.args.length !== right.args.length) {
       return false;
     }
-    if (left.name === "abs" && left.args.length === 1) {
+    if (EVEN_FUNCTIONS.has(left.name) && left.args.length === 1) {
       const [l] = left.args;
       const [r] = right.args;
       return isEqual(l, r) || isNegateEqual(l, r);
