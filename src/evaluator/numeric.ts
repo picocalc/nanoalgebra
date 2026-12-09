@@ -3,17 +3,14 @@ import {
   isOne,
   tryGetIntegerValue,
 } from "#lib/assertions";
-import { ONE, ZERO } from "#lib/constants";
+import { ZERO } from "#lib/constants";
 import {
-  negate,
   normalizeDecimal,
   normalizeFraction,
   tryToFraction,
 } from "#lib/convert";
-import type { Fraction, NumericalNode } from "#lib/nodes";
-import { Decimal, Multiply, Integer, Power } from "#lib/nodes";
-import { gcd } from "#math/gcd";
-import { extractNthRoot, extractPerfectPower } from "#math/iroot";
+import type { Fraction, NumericalNode, Power } from "#lib/nodes";
+import { Decimal, Integer } from "#lib/nodes";
 import { floorMod, modPow } from "#math/modulo";
 
 function alignDecimals(
@@ -101,7 +98,10 @@ export function evaluateNumericMultiply(
   );
 }
 
-function divideLargeDecimals(d1: Decimal, d2: Decimal): NumericalNode | null {
+export function divideLargeDecimals(
+  d1: Decimal,
+  d2: Decimal,
+): NumericalNode | null {
   const reduced = normalizeFraction(d1.whole, d2.whole);
   const exp = d1.exponent - d2.exponent;
 
@@ -212,203 +212,4 @@ export function evaluatePowerMod(
 
   const rem = modPow(b, exp, m);
   return new Integer(floorMod(rem, mod));
-}
-
-export function evaluateIntegerPower(
-  base: NumericalNode,
-  exp: bigint,
-): NumericalNode | Power {
-  const original = new Power(base, new Integer(exp));
-
-  if (base.type === "INTEGER") {
-    let whole = base.value;
-    let exponent = 0n;
-    while (whole !== 0n && whole % 10n === 0n) {
-      whole /= 10n;
-      exponent += 1n;
-    }
-    if (whole === 1n || whole === -1n) {
-      const sign = whole === -1n && (exp & 1n) !== 0n ? -1n : 1n;
-      return normalizeDecimal(sign, exponent * exp);
-    }
-    if (exp > 0n) {
-      return isAbovePowThreshold(base.value, exp)
-        ? original
-        : new Integer(base.value ** exp);
-    }
-  }
-
-  if (base.type === "DECIMAL") {
-    const absExp = exp > 0n ? exp : -exp;
-    if (isAbovePowThreshold(base.whole, absExp)) return original;
-    const wholePow = base.whole ** absExp;
-    const expPow = base.exponent * absExp;
-    if (exp > 0n) return normalizeDecimal(wholePow, expPow);
-    const dec = divideLargeDecimals(
-      new Decimal(1n, 0n),
-      new Decimal(wholePow, expPow),
-    );
-    if (dec) return dec;
-  }
-
-  const f = tryToFraction(base);
-  if (!f) return original;
-
-  const [num, den, e] =
-    exp > 0n
-      ? [f.numerator, f.denominator, exp]
-      : [f.denominator, f.numerator, -exp];
-
-  return isAbovePowThreshold(num, e) || isAbovePowThreshold(den, e)
-    ? original
-    : normalizeFraction(num ** e, den ** e);
-}
-
-export function evaluateNumericPower(
-  left: NumericalNode,
-  right: NumericalNode,
-): NumericalNode | Multiply | Power | null {
-  const exp = tryToFraction(right);
-  if (!exp) return null;
-  if (exp.denominator === 1n) {
-    return evaluateIntegerPower(left, exp.numerator);
-  }
-
-  let baseNode: NumericalNode = left;
-  let scale: NumericalNode = ONE;
-
-  if (left.type === "DECIMAL") {
-    const quo = left.exponent / exp.denominator;
-    const rem = left.exponent % exp.denominator;
-    if (
-      isAbovePowThreshold(10n, rem) ||
-      ((left.whole === 1n || left.whole === -1n) && rem !== 0n)
-    ) {
-      return null;
-    }
-
-    baseNode = normalizeDecimal(left.whole, rem);
-    scale = normalizeDecimal(1n, quo * exp.numerator);
-  }
-
-  const base = tryToFraction(baseNode);
-  if (!base) return null;
-
-  const isNegBase = base.numerator < 0n;
-  if (isNegBase && exp.denominator % 2n === 0n) return null;
-
-  const isNegResult = isNegBase && (exp.numerator & 1n) !== 0n;
-
-  let absNum = isNegBase ? -base.numerator : base.numerator;
-  let den = base.denominator;
-  let expNum = exp.numerator;
-  let expDen = exp.denominator;
-  let reducedBase = false;
-
-  const numPow = extractPerfectPower(absNum);
-  const denPow = extractPerfectPower(den);
-  const k =
-    absNum === 1n
-      ? denPow.exp
-      : den === 1n
-        ? numPow.exp
-        : gcd(numPow.exp, denPow.exp);
-
-  if (k > 1n) {
-    absNum = absNum === 1n ? 1n : numPow.base ** (numPow.exp / k);
-    den = den === 1n ? 1n : denPow.base ** (denPow.exp / k);
-    reducedBase = true;
-
-    const reducedExp = normalizeFraction(expNum * k, expDen);
-    if (reducedExp.type === "INTEGER") {
-      const mag = evaluateIntegerPower(
-        normalizeFraction(absNum, den),
-        reducedExp.value,
-      );
-      if (mag.type === "POWER") return null;
-      const signed = isNegResult ? negate(mag) : mag;
-      if (isOne(scale)) return signed;
-      return (
-        evaluateNumericMultiply(signed, scale) ?? new Multiply(signed, scale)
-      );
-    }
-    expNum = reducedExp.numerator;
-    expDen = reducedExp.denominator;
-  }
-
-  const numRoot = extractNthRoot(absNum, expDen);
-  const denRoot = extractNthRoot(den, expDen);
-
-  if (numRoot.inside === 1n && denRoot.inside === 1n) {
-    const root = normalizeFraction(numRoot.outside, denRoot.outside);
-    const mag = expNum === 1n ? root : evaluateIntegerPower(root, expNum);
-    if (mag.type === "POWER") return null;
-    const signed = isNegResult ? negate(mag) : mag;
-    if (isOne(scale)) return signed;
-    return (
-      evaluateNumericMultiply(signed, scale) ?? new Multiply(signed, scale)
-    );
-  }
-
-  const remExp = floorMod(expNum, expDen);
-  const wholeExp = (expNum - remExp) / expDen;
-
-  if (
-    !isNegBase &&
-    !reducedBase &&
-    numRoot.outside === 1n &&
-    denRoot.outside === 1n &&
-    denRoot.inside === 1n &&
-    wholeExp === 0n &&
-    isOne(scale)
-  ) {
-    return null;
-  }
-
-  const extracted = normalizeFraction(numRoot.outside, denRoot.outside);
-  const outerFromRoot = isOne(extracted)
-    ? ONE
-    : evaluateIntegerPower(extracted, expNum);
-  if (outerFromRoot.type === "POWER") return null;
-
-  const innerBase = normalizeFraction(numRoot.inside, denRoot.inside);
-  const outerFromWhole =
-    wholeExp === 0n ? ONE : evaluateIntegerPower(innerBase, wholeExp);
-  if (outerFromWhole.type === "POWER") return null;
-
-  let outer = evaluateNumericMultiply(outerFromRoot, outerFromWhole);
-  if (!outer) return null;
-
-  if (!isOne(scale)) {
-    const scaled = evaluateNumericMultiply(outer, scale);
-    if (!scaled) return null;
-    outer = scaled;
-  }
-
-  const complementExp = expDen - remExp;
-  if (
-    isAbovePowThreshold(numRoot.inside, remExp) ||
-    isAbovePowThreshold(denRoot.inside, complementExp)
-  ) {
-    return null;
-  }
-
-  const radicand = numRoot.inside ** remExp * denRoot.inside ** complementExp;
-  const radRoot = extractNthRoot(radicand, expDen);
-
-  const radScale = normalizeFraction(radRoot.outside, denRoot.inside);
-  if (!isOne(radScale)) {
-    const scaled = evaluateNumericMultiply(outer, radScale);
-    if (!scaled) return null;
-    outer = scaled;
-  }
-
-  const radPow = extractPerfectPower(radRoot.inside);
-  const innerPower = new Power(
-    new Integer(radPow.base),
-    normalizeFraction(radPow.exp, expDen),
-  );
-
-  if (isNegResult) outer = negate(outer);
-  return isOne(outer) ? innerPower : new Multiply(outer, innerPower);
 }

@@ -9,13 +9,12 @@ import {
   isZero,
 } from "#lib/assertions";
 import { E, ONE, ZERO } from "#lib/constants";
-import { normalizeDecimal, tryToFraction } from "#lib/convert";
+import { normalizeDecimal } from "#lib/convert";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import {
   Add,
   Divide,
   FunctionCall,
-  Integer,
   Modulo,
   Multiply,
   Power,
@@ -37,7 +36,7 @@ import { EvalContext } from "./context";
 import type { DomainOptions } from "./domain";
 import { Domain } from "./domain";
 import { factorial } from "./factorial";
-import { combineFactors, tryDistributePower, unpackBase } from "./factors";
+import { combineFactors, unpackBase } from "./factors";
 import {
   combineLogTerms,
   evaluateLog,
@@ -49,14 +48,13 @@ import {
   evaluateNumericDivide,
   evaluateNumericMod,
   evaluateNumericMultiply,
-  evaluateNumericPower,
   evaluatePowerMod,
 } from "./numeric";
+import { evaluateNumericPower, tryExponentiateSymbolic } from "./pow";
 import {
   expandRadicalProduct,
   hasRadical,
   rationalizeRadicalDenominator,
-  tryDenestQuadraticSurd,
 } from "./radicals";
 import { evaluateFloorCeil } from "./rounding";
 import { evaluateTrig } from "./trig";
@@ -272,12 +270,12 @@ export class Evaluator {
     const complex = tryComplexPower(this.ctx, left, right);
     if (complex) return complex;
     if (isNumerical(left) && isNumerical(right)) {
-      const evaluated = evaluateNumericPower(left, right);
+      const evaluated = evaluateNumericPower(this.ctx, left, right);
       if (evaluated) return evaluated;
     }
     return (
       trySimplifyLogPower(this.ctx, left, right) ??
-      this.tryExponentiateSymbolic(left, right) ??
+      tryExponentiateSymbolic(this.ctx, left, right) ??
       original
     );
   }
@@ -416,24 +414,5 @@ export class Evaluator {
 
     const numNode = this.multiply(combined, this.ctx.multiplyAll(factors));
     return this.divide(numNode, this.ctx.multiplyAll(remainingDen));
-  }
-
-  private tryExponentiateSymbolic(
-    left: DefinedNode,
-    right: DefinedNode,
-  ): TreeNode | null {
-    if (isAddOrSubtract(left)) {
-      if (this.domain.isEvenInteger(right) && this.domain.isNegative(left)) {
-        return this.power(this.ctx.negate(left), right);
-      }
-
-      const frac = tryToFraction(right);
-      if (frac?.denominator === 2n) {
-        const denested = tryDenestQuadraticSurd(this.ctx, left);
-        if (denested) return this.power(denested, new Integer(frac.numerator));
-      }
-    }
-
-    return tryDistributePower(this.ctx, left, right);
   }
 }

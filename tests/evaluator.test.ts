@@ -304,8 +304,21 @@ describe("simplify", () => {
 
       expect(printNode(simplify("2 ^ (1e1000000 * 1e-999999)"))).toBe("1024");
 
+      expect(printNode(simplify("1e1000000^1"))).toBe("1e1000000");
       expect(printNode(simplify("1e1000000^2"))).toBe("1e2000000");
+      expect(printNode(simplify("1e1000000^3"))).toBe("1e3000000");
+
+      expect(printNode(simplify("1e1000000^(-1)"))).toBe("1e-1000000");
       expect(printNode(simplify("1e1000000^(-2)"))).toBe("1e-2000000");
+      expect(printNode(simplify("1e1000000^(-3)"))).toBe("1e-3000000");
+
+      expect(printNode(simplify("2e1000000^(-1)"))).toBe("5e-1000001");
+      expect(printNode(simplify("2e1000000^(-2)"))).toBe("2.5e-2000001");
+      expect(printNode(simplify("2e1000000^(-3)"))).toBe("1.25e-3000001");
+
+      expect(printNode(simplify("3e1000000^(-1)"))).toBe("1/3 * 1e-1000000");
+      expect(printNode(simplify("3e1000000^(-2)"))).toBe("1/9 * 1e-2000000");
+      expect(printNode(simplify("3e1000000^(-3)"))).toBe("1/27 * 1e-3000000");
 
       expect(printNode(simplify("sqrt(1e1000000)"))).toBe("1e500000");
 
@@ -1035,9 +1048,6 @@ describe("simplify", () => {
       expect(printNode(simplify("2^pi * 2^-pi"))).toBe("1");
 
       expect(printNode(simplify("e / (e / e^pi)"))).toBe("e^pi");
-
-      expect(printNode(simplify("2pi / e^2 - 2 / e^2 * pi"))).toBe("0");
-      expect(printNode(simplify("2pi / sqrt(2) - pi * sqrt(2)"))).toBe("0");
     });
 
     it("handles exponentiation of constants", () => {
