@@ -1,7 +1,7 @@
 import { tryGetIntegerValue } from "#lib/assertions";
-import { factorialQuotient } from "#lib/factorial";
 import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Undefined } from "#lib/nodes";
+import { factorialQuotient } from "#math/factorial";
 
 export function factorial(node: TreeNode): TreeNode {
   const original = new FunctionCall("factorial", [node]);

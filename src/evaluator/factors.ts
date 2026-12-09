@@ -10,9 +10,9 @@ import {
 import { MINUS_ONE, ONE } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
-import { factorialQuotient } from "#lib/factorial";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
+import { factorialQuotient } from "#math/factorial";
 import { lcm } from "#math/lcm";
 
 import { extractFactors, getBaseAndExp } from "./ast";
@@ -156,6 +156,7 @@ function tryMergeFactorPair(
     isNumerical(a.base) &&
     isNumerical(b.base) &&
     (!ctx.domain.isInteger(a.exp) || isOne(a.exp)) &&
+    !(isDivide && isZero(b.base)) &&
     (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
   ) {
     const combinedBase = isDivide

@@ -1086,6 +1086,10 @@ describe("simplify", () => {
       expect(printNode(simplify("0^x * 0^-x"))).toBe("0^x * 0^(-x)");
     });
 
+    it("handles division with multiplications", () => {
+      expect("2^x / 0^x").toBe("2^x / 0^x");
+    });
+
     it("handles division with subtraction", () => {
       expect(printNode(simplify("(a - b) / (b - a)"))).toBe("-1");
       expect(printNode(simplify("(2a - b) / (-2a + b)"))).toBe("-1");
