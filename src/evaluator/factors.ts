@@ -1,5 +1,4 @@
 import {
-  isEvenRoot,
   isFunction,
   isNegativeNumber,
   isNumerical,
@@ -10,12 +9,12 @@ import {
 import { MINUS_ONE, ONE } from "#lib/constants";
 import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
-import type { DefinedNode, TreeNode } from "#lib/nodes";
+import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
 import { factorialQuotient } from "#math/factorial";
 import { lcm } from "#math/lcm";
 
-import { extractFactors, getBaseAndExp } from "./ast";
+import { getBaseAndExp } from "./ast";
 import type { EvalContext } from "./context";
 import { tryRationalLog } from "./logarithms";
 import { evaluateNumericDivide, evaluateNumericMultiply } from "./numeric";

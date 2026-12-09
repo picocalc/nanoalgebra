@@ -200,13 +200,8 @@ export function evaluateNumericPower(
   if (outerFromWhole.type === "POWER") return null;
 
   let outer = ctx.multiply(outerFromRoot, outerFromWhole);
-  if (!outer) return null;
 
-  if (!isOne(scale)) {
-    const scaled = ctx.multiply(outer, scale);
-    if (!scaled) return null;
-    outer = scaled;
-  }
+  if (!isOne(scale)) outer = ctx.multiply(outer, scale);
 
   const complementExp = expDen - remExp;
   if (
@@ -220,11 +215,7 @@ export function evaluateNumericPower(
   const radRoot = extractNthRoot(radicand, expDen);
 
   const radScale = normalizeFraction(radRoot.outside, denRoot.inside);
-  if (!isOne(radScale)) {
-    const scaled = ctx.multiply(outer, radScale);
-    if (!scaled) return null;
-    outer = scaled;
-  }
+  if (!isOne(radScale)) outer = ctx.multiply(outer, radScale);
 
   const radPow = extractPerfectPower(radRoot.inside);
   const innerPower = new Power(
@@ -256,7 +247,7 @@ export function tryExponentiateSymbolic(
   return tryDistributePower(ctx, left, right);
 }
 
-export function tryDistributePower(
+function tryDistributePower(
   ctx: EvalContext,
   left: DefinedNode,
   right: DefinedNode,
@@ -363,7 +354,7 @@ function parseQuadraticSurd(node: Add | Subtract): QuadraticSurd | null {
   return a && b && c ? { a, b, c } : null;
 }
 
-export function tryDenestQuadraticSurd(
+function tryDenestQuadraticSurd(
   ctx: EvalContext,
   node: Add | Subtract,
 ): TreeNode | null {
