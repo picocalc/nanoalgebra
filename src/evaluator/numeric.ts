@@ -134,6 +134,7 @@ export function evaluateNumericDivide(
   left: NumericalNode,
   right: NumericalNode,
 ): NumericalNode | null {
+  if (isOne(right)) return left;
   if (left.type !== "FRACTION" && right.type !== "FRACTION") {
     const d1 = toDecimal(left);
     const d2 = toDecimal(right);

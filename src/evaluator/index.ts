@@ -175,6 +175,11 @@ export class Evaluator {
           const evaluated = evaluatePowerMod(left, right);
           if (evaluated) return evaluated;
         }
+        const quotient = this.divide(left, right);
+        if (isNumerical(quotient)) {
+          const rem = evaluateNumericMod(quotient, ONE);
+          if (rem) return this.multiply(rem, right);
+        }
         return simplified;
       }
     }

@@ -413,10 +413,24 @@ describe("simplify", () => {
     it("handles modulo with constants", () => {
       expect(printNode(simplify("0 % e"))).toBe("0");
       expect(printNode(simplify("0 % pi"))).toBe("0");
+
+      expect(printNode(simplify("pi % pi"))).toBe("0");
+      expect(printNode(simplify("2pi % pi"))).toBe("0");
+
+      expect(printNode(simplify("2.5pi % pi"))).toBe("0.5pi");
+      expect(printNode(simplify("7.5pi % 2pi"))).toBe("3pi/2");
+      expect(printNode(simplify("3pi/2 % pi"))).toBe("pi/2");
+
+      expect(printNode(simplify("(pi * e) % (pi * e)"))).toBe("0");
+      expect(printNode(simplify("3(pi * e) % (pi * e)"))).toBe("0");
+
+      expect(printNode(simplify("ln(8) % ln(2)"))).toBe("0");
+
       expect(printNode(simplify("pi % e"))).toBe("pi % e");
       expect(printNode(simplify("e % pi"))).toBe("e % pi");
       expect(printNode(simplify("e^pi % 7"))).toBe("e^pi % 7");
       expect(printNode(simplify("e^3 % 7"))).toBe("e^3 % 7");
+
       expect(printNode(simplify("pi % e - pi % e"))).toBe("0");
     });
 
@@ -946,6 +960,8 @@ describe("simplify", () => {
       expect(printNode(simplify("2e / e"))).toBe("2");
       expect(printNode(simplify("pi / 2pi"))).toBe("1/2");
       expect(printNode(simplify("e / 2e"))).toBe("1/2");
+      expect(printNode(simplify("2.5pi / pi"))).toBe("2.5");
+      expect(printNode(simplify("2.5e / e"))).toBe("2.5");
 
       expect(printNode(simplify("pi / e"))).toBe("pi / e");
       expect(printNode(simplify("e / pi"))).toBe("e / pi");
