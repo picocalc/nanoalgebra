@@ -1087,8 +1087,14 @@ describe("simplify", () => {
       expect(printNode(simplify("0^x * 0^-x"))).toBe("0^x * 0^(-x)");
     });
 
-    it("handles division with multiplications", () => {
+    it("handles exponentiation with division", () => {
       expect("2^x / 0^x").toBe("2^x / 0^x");
+    });
+
+    it("handles fractional exponents with subtraction", () => {
+      expect(printNode(simplify("x^1.5 - x^1.5"))).toBe("0");
+      expect(printNode(simplify("x^(3/2) - x^(3/2)"))).toBe("0");
+      expect(printNode(simplify("x^1.5 - x^(3/2)"))).toBe("0");
     });
 
     it("handles division with subtraction", () => {

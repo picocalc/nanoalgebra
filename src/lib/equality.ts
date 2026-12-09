@@ -1,5 +1,5 @@
 import { isAddOrSubtract, isEvenInteger, isOddInteger } from "./assertions";
-import { negate } from "./convert";
+import { negate, tryToFraction } from "./convert";
 import type { TreeNode } from "./nodes";
 
 function flattenAdditive(
@@ -92,6 +92,14 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
       left.numerator === right.numerator &&
       left.denominator === right.denominator
     );
+  }
+  if (left.type === "DECIMAL" && right.type === "FRACTION") {
+    const f = tryToFraction(left);
+    return !!f && isEqual(f, right);
+  }
+  if (left.type === "FRACTION" && right.type === "DECIMAL") {
+    const f = tryToFraction(right);
+    return !!f && isEqual(left, f);
   }
   if (left.type === "POWER" && right.type === "POWER") {
     if (!isEqual(left.right, right.right)) return false;

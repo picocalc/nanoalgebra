@@ -5,7 +5,9 @@ import type { TreeNode } from "#lib/nodes";
 import { simplify, functions, printNode } from "#src";
 
 const OPS = ["+", "-", "*", "/", "^", "%"];
-const VARS = ["pi", "e", "x", "y"];
+const CONSTS = ["pi", "e"];
+const SEMANTIC_VAR = "var";
+const MULTI_VARS = ["x", "y"];
 const NUMS = [
   "0",
   "0.5",
@@ -29,29 +31,29 @@ function getRandomItem<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-function generateRandomExpr(depth: number): string {
+function generateRandomExpr(depth: number, vars: string[]): string {
   if (depth <= 0 || Math.random() < 0.35) {
-    if (Math.random() < 0.5) return getRandomItem(VARS);
+    if (Math.random() < 0.5) return getRandomItem(vars);
     return getRandomItem(NUMS);
   }
 
-  if (Math.random() < 0.15) return `(-${generateRandomExpr(depth - 1)})`;
+  if (Math.random() < 0.15) return `(-${generateRandomExpr(depth - 1, vars)})`;
 
   if (Math.random() < 0.2) {
     const func = getRandomItem(FUNCS);
-    return `${func}(${generateRandomExpr(depth - 1)})`;
+    return `${func}(${generateRandomExpr(depth - 1, vars)})`;
   }
 
-  const left = generateRandomExpr(depth - 1);
-  const right = generateRandomExpr(depth - 1);
+  const left = generateRandomExpr(depth - 1, vars);
+  const right = generateRandomExpr(depth - 1, vars);
   const op = getRandomItem(OPS);
 
   return `(${left} ${op} ${right})`;
 }
 
-function substituteX(exprStr: string, replacement: string) {
+function substituteVar(exprStr: string, varName: string, replacement: string) {
   const formatted = `(${replacement})`;
-  return exprStr.replaceAll("x", formatted);
+  return exprStr.replaceAll(varName, formatted);
 }
 
 function fuzz(
@@ -59,13 +61,16 @@ function fuzz(
   method: (input: string) => TreeNode,
 ) {
   const { iterations, depth, checkSemantic } = options;
+  const vars = checkSemantic
+    ? [...CONSTS, SEMANTIC_VAR]
+    : [...CONSTS, ...MULTI_VARS];
   let passed = 0;
   const failures = [];
 
   console.log(`Starting fuzz test (depth ${depth}, ${iterations} runs)...`);
 
   for (let i = 0; i < iterations; i++) {
-    const input = generateRandomExpr(depth);
+    const input = generateRandomExpr(depth, vars);
     const iteration = i + 1;
 
     let pass = 0;
@@ -107,19 +112,19 @@ function fuzz(
           pass1,
           pass2,
         });
-      } else if (/\bx\b/.test(input) && checkSemantic) {
+      } else if (checkSemantic && input.includes(SEMANTIC_VAR)) {
         const val = getRandomItem(NUMS);
 
         pass++;
-        const rawSubst = substituteX(input, val);
-        const simplifiedSubst = substituteX(pass1, val);
+        const rawSubst = substituteVar(input, SEMANTIC_VAR, val);
+        const simplifiedSubst = substituteVar(pass1, SEMANTIC_VAR, val);
 
         const expectedRaw = method(rawSubst);
         const expected = printNode(expectedRaw);
         const actualRaw = method(simplifiedSubst);
         const actual = printNode(actualRaw);
 
-        // Ignore removable singularities (e.g., x/x -> 1 evaluated at x = 0)
+        // Ignore removable singularities (e.g., var/var -> 1 evaluated at var = 0)
         const hasSingularity = expectedRaw.type === "UNDEFINED";
 
         if (!hasSingularity && !isEqual(expectedRaw, actualRaw)) {
@@ -175,7 +180,7 @@ if (values.help) {
   console.log(`Usage: bun scripts/fuzz [options]
   -n, --iterations <num>  Number of fuzz runs (default: 5000000)
   -d, --depth <num>       Max expression depth (default: 4)
-  -s, --semantic          Enable x-substitution semantic checks
+  -s, --semantic          Enable "var" semantic checks
   -c, --complex           Enable complex mode in simplify()
   -l, --limit <num>       Max failures to print (default: 10)`);
   process.exit(0);
