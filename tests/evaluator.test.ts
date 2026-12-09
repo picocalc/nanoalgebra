@@ -1035,6 +1035,9 @@ describe("simplify", () => {
       expect(printNode(simplify("2^pi * 2^-pi"))).toBe("1");
 
       expect(printNode(simplify("e / (e / e^pi)"))).toBe("e^pi");
+
+      expect(printNode(simplify("2pi / e^2 - 2 / e^2 * pi"))).toBe("0");
+      expect(printNode(simplify("2pi / sqrt(2) - pi * sqrt(2)"))).toBe("0");
     });
 
     it("handles exponentiation of constants", () => {
@@ -1091,19 +1094,21 @@ describe("simplify", () => {
       expect(printNode(simplify("(x^6)^(1/2)"))).toBe("abs(x)^3");
     });
 
-    it("handles exponentiation with multiplications", () => {
+    it("handles exponentiation with multiplication and division", () => {
       expect(printNode(simplify("x^2 * x^-2"))).toBe("1");
       expect(printNode(simplify("2^x * 2^-x"))).toBe("1");
       expect(printNode(simplify("e^x * e^-x"))).toBe("1");
+
+      expect(printNode(simplify("2^x * 3^x"))).toBe("6^x");
+      expect(printNode(simplify("2^x / 3^x"))).toBe("(2/3)^x");
+      expect(printNode(simplify("2^x / 3^-x"))).toBe("6^x");
+      expect(printNode(simplify("2^x * 3^-x"))).toBe("(2/3)^x");
 
       expect(printNode(simplify("x^x * x^-x"))).toBe("x^x * x^(-x)");
       expect(printNode(simplify("(-2)^x * (-2)^-x"))).toBe(
         "(-2)^x * (-2)^(-x)",
       );
       expect(printNode(simplify("0^x * 0^-x"))).toBe("0^x * 0^(-x)");
-    });
-
-    it("handles exponentiation with division", () => {
       expect("2^x / 0^x").toBe("2^x / 0^x");
     });
 
