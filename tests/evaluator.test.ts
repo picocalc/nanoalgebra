@@ -480,6 +480,9 @@ describe("simplify", () => {
 
     it("handles exponentiation of decimals", () => {
       expect(printNode(simplify("1.5^2"))).toBe("2.25");
+
+      expect(printNode(simplify("1.5^-1"))).toBe("2/3");
+      expect(printNode(simplify("1.5^-2"))).toBe("4/9");
     });
 
     it("handles exponentiation with parantheses", () => {

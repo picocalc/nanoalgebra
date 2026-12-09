@@ -37,9 +37,10 @@ import {
 } from "./numeric";
 
 export function evaluateIntegerPower(
+  ctx: EvalContext,
   base: NumericalNode,
   exp: bigint,
-): NumericalNode | Multiply | Power {
+): TreeNode {
   const original = new Power(base, new Integer(exp));
 
   if (base.type === "INTEGER") {
@@ -73,7 +74,7 @@ export function evaluateIntegerPower(
     if (dec) return dec;
     const frac = normalizeFraction(1n, wholePow);
     const scale = normalizeDecimal(1n, -expPow);
-    return isOne(scale) ? frac : new Multiply(frac, scale);
+    return ctx.multiply(frac, scale);
   }
 
   const f = tryToFraction(base);
@@ -97,7 +98,7 @@ export function evaluateNumericPower(
   const exp = tryToFraction(right);
   if (!exp) return null;
   if (exp.denominator === 1n) {
-    return evaluateIntegerPower(left, exp.numerator);
+    return evaluateIntegerPower(ctx, left, exp.numerator);
   }
 
   let baseNode: NumericalNode = left;
@@ -148,6 +149,7 @@ export function evaluateNumericPower(
     const reducedExp = normalizeFraction(expNum * k, expDen);
     if (reducedExp.type === "INTEGER") {
       const mag = evaluateIntegerPower(
+        ctx,
         normalizeFraction(absNum, den),
         reducedExp.value,
       );
@@ -165,7 +167,7 @@ export function evaluateNumericPower(
 
   if (numRoot.inside === 1n && denRoot.inside === 1n) {
     const root = normalizeFraction(numRoot.outside, denRoot.outside);
-    const mag = expNum === 1n ? root : evaluateIntegerPower(root, expNum);
+    const mag = expNum === 1n ? root : evaluateIntegerPower(ctx, root, expNum);
     if (mag.type === "POWER") return null;
     const signed = isNegResult ? negate(mag) : mag;
     return ctx.multiply(signed, scale);
@@ -189,12 +191,12 @@ export function evaluateNumericPower(
   const extracted = normalizeFraction(numRoot.outside, denRoot.outside);
   const outerFromRoot = isOne(extracted)
     ? ONE
-    : evaluateIntegerPower(extracted, expNum);
+    : evaluateIntegerPower(ctx, extracted, expNum);
   if (outerFromRoot.type === "POWER") return null;
 
   const innerBase = normalizeFraction(numRoot.inside, denRoot.inside);
   const outerFromWhole =
-    wholeExp === 0n ? ONE : evaluateIntegerPower(innerBase, wholeExp);
+    wholeExp === 0n ? ONE : evaluateIntegerPower(ctx, innerBase, wholeExp);
   if (outerFromWhole.type === "POWER") return null;
 
   let outer = ctx.multiply(outerFromRoot, outerFromWhole);
@@ -369,8 +371,8 @@ export function tryDenestQuadraticSurd(
   if (!parsed) return null;
   const { a, b, c } = parsed;
 
-  const aSq = evaluateIntegerPower(a, 2n);
-  const bSq = evaluateIntegerPower(b, 2n);
+  const aSq = evaluateIntegerPower(ctx, a, 2n);
+  const bSq = evaluateIntegerPower(ctx, b, 2n);
   if (!isNumerical(aSq) || !isNumerical(bSq)) return null;
 
   const bSqC = evaluateNumericMultiply(bSq, c);
