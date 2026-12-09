@@ -184,17 +184,21 @@ export function tryComplexPower(
   left: DefinedNode,
   right: DefinedNode,
 ): TreeNode | null {
-  const expInt = tryGetIntegerValue(right);
-  if (expInt && isI(left)) {
-    switch (expInt & 3n) {
-      case 0n:
-        return ONE;
-      case 1n:
-        return left;
-      case 2n:
-        return MINUS_ONE;
-      default:
-        return negate(left);
+  if (isI(left)) {
+    if (right.type === "DECIMAL" && right.exponent >= 2n) return ONE;
+
+    const expInt = tryGetIntegerValue(right);
+    if (expInt) {
+      switch (expInt & 3n) {
+        case 0n:
+          return ONE;
+        case 1n:
+          return left;
+        case 2n:
+          return MINUS_ONE;
+        default:
+          return negate(left);
+      }
     }
   }
 

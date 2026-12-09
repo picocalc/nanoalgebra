@@ -1630,12 +1630,20 @@ describe("simplify", () => {
       expect(printNode(simplify("i^-3", options))).toBe("i");
       expect(printNode(simplify("i^-4", options))).toBe("1");
 
+      expect(printNode(simplify("i^1e20000", options))).toBe("1");
+
       expect(printNode(simplify("(2i)^2", options))).toBe("-4");
       expect(printNode(simplify("(2i)^3", options))).toBe("-8i");
       expect(printNode(simplify("(2i)^4", options))).toBe("16");
 
       expect(printNode(simplify("(-i)^2", options))).toBe("-1");
       expect(printNode(simplify("(-i)^3", options))).toBe("i");
+    });
+
+    it("handles exponentiation of i to a fractional power", () => {
+      expect(printNode(simplify("i^0.17", options))).toBe("i^0.17");
+      expect(printNode(simplify("i^1.7", options))).toBe("i^1.7");
+      expect(printNode(simplify("i^(1/7)", options))).toBe("i^(1/7)");
     });
 
     it("handles division by i", () => {
