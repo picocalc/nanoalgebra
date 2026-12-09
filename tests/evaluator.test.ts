@@ -417,6 +417,7 @@ describe("simplify", () => {
       expect(printNode(simplify("e % pi"))).toBe("e % pi");
       expect(printNode(simplify("e^pi % 7"))).toBe("e^pi % 7");
       expect(printNode(simplify("e^3 % 7"))).toBe("e^3 % 7");
+      expect(printNode(simplify("pi % e - pi % e"))).toBe("0");
     });
 
     it("handles modulo with large numbers", () => {

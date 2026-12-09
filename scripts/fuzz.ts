@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 
+import { isEqual } from "#lib/equality";
 import type { TreeNode } from "#lib/nodes";
 import { simplify, functions, printNode } from "#src";
 
@@ -121,7 +122,7 @@ function fuzz(
         // Ignore removable singularities (e.g., x/x -> 1 evaluated at x = 0)
         const hasSingularity = expectedRaw.type === "UNDEFINED";
 
-        if (!hasSingularity && expected !== actual) {
+        if (!hasSingularity && !isEqual(expectedRaw, actualRaw)) {
           failures.push({
             iteration,
             type: "SEMANTIC_MISMATCH",
@@ -131,7 +132,7 @@ function fuzz(
             expected,
             actual,
           });
-          break;
+          continue;
         }
 
         passed++;
