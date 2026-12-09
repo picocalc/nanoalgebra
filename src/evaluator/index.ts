@@ -237,6 +237,8 @@ export class Evaluator {
       if (evaluated) return evaluated;
     }
     return this.tryDivideSymbolic(left, right) ?? original;
+    // TODO(Roman): use this
+    // return this.multiply(left, this.power(right, MINUS_ONE));
   }
 
   private power(left: TreeNode, right: TreeNode): TreeNode {

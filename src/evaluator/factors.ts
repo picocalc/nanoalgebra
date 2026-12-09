@@ -150,21 +150,26 @@ function tryMergeFactorPair(
     return merged;
   }
 
-  if (!isEqual(a.exp, b.exp)) return null;
+  const sameExp = isEqual(a.exp, b.exp);
+  const negExp = !sameExp && isNegateEqual(a.exp, b.exp);
+  if (!sameExp && !negExp) return null;
 
+  const useDivide = isDivide !== negExp;
   if (
     isNumerical(a.base) &&
     isNumerical(b.base) &&
     (!ctx.domain.isInteger(a.exp) || isOne(a.exp)) &&
-    !(isDivide && isZero(b.base)) &&
+    !(useDivide && isZero(b.base)) &&
     (isOne(a.exp) || (!isNegativeNumber(a.base) && !isNegativeNumber(b.base)))
   ) {
-    const combinedBase = isDivide
+    const combinedBase = useDivide
       ? evaluateNumericDivide(a.base, b.base)
       : evaluateNumericMultiply(a.base, b.base);
     if (!combinedBase) return null;
     return [ctx.power(combinedBase, a.exp)];
   }
+
+  if (!sameExp) return null;
 
   if (a.base.type !== "FUNCTION" || b.base.type !== "FUNCTION") return null;
 
