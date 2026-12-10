@@ -165,7 +165,6 @@ function tryMergeFactorPair(
     const combinedBase = useDivide
       ? evaluateNumericDivide(a.base, b.base)
       : evaluateNumericMultiply(a.base, b.base);
-    if (!combinedBase) return null;
     return [ctx.power(combinedBase, a.exp)];
   }
 

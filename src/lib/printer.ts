@@ -1,6 +1,7 @@
 import {
   isAbovePowThreshold,
   isAddOrSubtract,
+  isHalf,
   isNumerical,
   startsWithNegSign,
 } from "./assertions";
@@ -23,11 +24,25 @@ const PRECEDENCE = {
 function getPrecedence(node: TreeNode): number {
   if (node.type === "UNDEFINED") return getPrecedence(node.node);
   if (node.type === "RATIONAL" && node.denominator > 1n) return 2;
+  if (isSqrtPower(node)) return PRECEDENCE.FUNCTION;
   return PRECEDENCE[node.type];
 }
 
 function isRightAssociative(node: BinaryNode) {
   return node.type === "POWER";
+}
+
+function isSqrtPower(node: TreeNode): node is BinaryNode & { type: "POWER" } {
+  return node.type === "POWER" && isHalf(node.right);
+}
+
+function canJuxtaposeAfterNumber(node: TreeNode): boolean {
+  return (
+    node.type === "SYMBOL" ||
+    (node.type === "FUNCTION" && !startsWithDigit(node)) ||
+    (node.type === "POWER" && node.left.type === "SYMBOL") ||
+    isSqrtPower(node)
+  );
 }
 
 function startsWithDigit(node: TreeNode): boolean {
@@ -99,11 +114,7 @@ function printNode(node: TreeNode, u = false): string {
           : printNode(right, u);
         return `-${r}`;
       }
-      if (
-        right.type === "SYMBOL" ||
-        (right.type === "FUNCTION" && !startsWithDigit(right)) ||
-        (right.type === "POWER" && right.left.type === "SYMBOL")
-      ) {
+      if (canJuxtaposeAfterNumber(right)) {
         if (
           left.type === "INTEGER" ||
           (left.type === "RATIONAL" && left.denominator === 1n)
@@ -144,6 +155,7 @@ function printNode(node: TreeNode, u = false): string {
       return printBinary(node, " % ", u);
 
     case "POWER":
+      if (isSqrtPower(node)) return `sqrt(${printNode(node.left, u)})`;
       return printBinary(node, "^", u);
 
     case "SYMBOL":

@@ -80,10 +80,15 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
     return new Undefined(original);
   if (isOne(node)) return ZERO;
   if (isE(node)) return ONE;
-  if (
+  const frac = tryToFraction(node);
+  if (frac) {
+    if (frac.numerator === 1n && frac.denominator !== 1n) {
+      return negate(evaluateLog(ctx, new Integer(frac.denominator)));
+    }
+  } else if (
     node.type === "RATIONAL" &&
     node.numerator === 1n &&
-    node.exponent <= 0n
+    node.exponent < 0n
   ) {
     return negate(
       evaluateLog(ctx, fromDecimal(node.denominator, -node.exponent)),

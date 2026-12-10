@@ -12,9 +12,6 @@ export function tryToFraction(node: TreeNode): Fraction | null {
   const { numerator, denominator, exponent } = node;
   if (exponent === 0n) return { numerator, denominator };
   if (isAbovePowThreshold(10n, exponent)) return null;
-  if (exponent > 0n) {
-    return { numerator: numerator * 10n ** exponent, denominator };
-  }
   const pow10 = 10n ** -exponent;
   const g = gcd(numerator < 0n ? -numerator : numerator, pow10);
   return { numerator: numerator / g, denominator: (denominator * pow10) / g };

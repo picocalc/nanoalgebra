@@ -318,7 +318,6 @@ function tryDenestQuadraticSurd(
   if (!isNumerical(aSq) || !isNumerical(bSq)) return null;
 
   const bSqC = evaluateNumericMultiply(bSq, c);
-  if (!bSqC) return null;
 
   const disc = evaluateNumericBinary(aSq, bSqC, true);
   if (!disc || isNegativeNumber(disc)) return null;
@@ -340,7 +339,6 @@ function tryDenestQuadraticSurd(
 
   const x = evaluateNumericDivide(sum, TWO);
   const y = evaluateNumericDivide(diff, TWO);
-  if (!x || !y) return null;
 
   const sqrtX = ctx.sqrt(x);
   const sqrtY = ctx.sqrt(y);
