@@ -55,6 +55,13 @@ export function isHalfInteger(node: Rational): boolean {
   );
 }
 
+export function isDecimal(node: Rational): boolean {
+  return (
+    node.denominator === 1n &&
+    (node.decimal || isAbovePowThreshold(10n, node.exponent))
+  );
+}
+
 export function isNumerical(node: TreeNode): node is NumericalNode {
   return node.type === "INTEGER" || node.type === "RATIONAL";
 }

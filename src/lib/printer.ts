@@ -1,6 +1,7 @@
 import {
   isAbovePowThreshold,
   isAddOrSubtract,
+  isDecimal,
   isHalf,
   isNumerical,
   startsWithNegSign,
@@ -23,7 +24,7 @@ const PRECEDENCE = {
 
 function getPrecedence(node: TreeNode): number {
   if (node.type === "UNDEFINED") return getPrecedence(node.node);
-  if (node.type === "RATIONAL" && node.denominator > 1n) return 2;
+  if (node.type === "RATIONAL" && !isDecimal(node)) return 2;
   if (isSqrtPower(node)) return PRECEDENCE.FUNCTION;
   return PRECEDENCE[node.type];
 }
@@ -48,9 +49,7 @@ function canJuxtaposeAfterNumber(node: TreeNode): boolean {
 function startsWithDigit(node: TreeNode): boolean {
   if (node.type === "UNDEFINED") return startsWithDigit(node.node);
   if (node.type === "INTEGER") return node.value >= 0n;
-  if (node.type === "RATIONAL") {
-    return node.numerator >= 0n && node.denominator === 1n;
-  }
+  if (node.type === "RATIONAL") return node.numerator >= 0n;
   if (node.type === "FUNCTION" && node.name === "factorial") {
     return startsWithDigit(node.arg);
   }
@@ -100,7 +99,7 @@ function printNode(node: TreeNode, u = false): string {
         left.type === "INTEGER" &&
         left.value === -1n &&
         right.type !== "INTEGER" &&
-        !(right.type === "RATIONAL" && right.denominator === 1n) &&
+        !(right.type === "RATIONAL" && isDecimal(right)) &&
         right.type !== "UNDEFINED" &&
         !startsWithNegSign(right)
       ) {
@@ -117,7 +116,7 @@ function printNode(node: TreeNode, u = false): string {
       if (canJuxtaposeAfterNumber(right)) {
         if (
           left.type === "INTEGER" ||
-          (left.type === "RATIONAL" && left.denominator === 1n)
+          (left.type === "RATIONAL" && isDecimal(left))
         ) {
           return `${printNode(left, u)}${printNode(right, u)}`;
         }
@@ -197,7 +196,7 @@ function formatDecimal(whole: bigint, exponent: bigint): string {
 
 function formatRational(node: Rational): string {
   const { numerator, denominator, exponent } = node;
-  if (denominator === 1n) return formatDecimal(numerator, exponent);
+  if (isDecimal(node)) return formatDecimal(numerator, exponent);
   const frac = tryToFraction(node);
   if (frac) return `${frac.numerator}/${frac.denominator}`;
   return `${numerator}/${denominator} * 1e${exponent}`;

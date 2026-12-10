@@ -14,7 +14,12 @@ export function negate(node: TreeNode) {
   if (node.type === "UNDEFINED") return node;
   if (node.type === "INTEGER") return new Integer(-node.value);
   if (node.type === "RATIONAL") {
-    return new Rational(-node.numerator, node.denominator, node.exponent);
+    return new Rational(
+      -node.numerator,
+      node.denominator,
+      node.exponent,
+      node.decimal,
+    );
   }
   if (node.type === "MULTIPLY") {
     if (node.right.type === "UNDEFINED") return node;
@@ -42,13 +47,14 @@ function stripTrailingZeros(
 export function toRational(node: NumericalNode): Rational {
   if (node.type === "RATIONAL") return node;
   const [n, e] = stripTrailingZeros(node.value, 0n);
-  return new Rational(n, 1n, e);
+  return new Rational(n, 1n, e, true);
 }
 
 export function normalizeRational(
   numerator: bigint,
   denominator: bigint,
   exponent: bigint,
+  decimal = false,
 ): NumericalNode {
   if (denominator === 0n) throw new EvaluatorError("Division by zero");
   if (numerator === 0n) return ZERO;
@@ -84,7 +90,7 @@ export function normalizeRational(
     return new Integer(n * 10n ** e);
   }
 
-  return new Rational(n, d, e);
+  return new Rational(n, d, e, denominator === 1n && decimal);
 }
 
 export function fromFraction(
@@ -98,5 +104,5 @@ export function fromDecimal(
   whole: bigint,
   exponent: bigint,
 ): Integer | Rational {
-  return normalizeRational(whole, 1n, exponent);
+  return normalizeRational(whole, 1n, exponent, true);
 }

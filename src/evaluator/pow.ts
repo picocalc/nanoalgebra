@@ -50,7 +50,7 @@ function evaluateIntegerPower(base: NumericalNode, exp: bigint): TreeNode {
     return new Power(base, new Integer(exp));
   }
 
-  return normalizeRational(num ** e, den ** e, r.exponent * exp);
+  return normalizeRational(num ** e, den ** e, r.exponent * exp, r.decimal);
 }
 
 export function evaluateNumericPower(

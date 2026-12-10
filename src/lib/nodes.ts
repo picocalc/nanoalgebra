@@ -1,3 +1,4 @@
+import { isDecimal } from "./assertions";
 import { formatRational } from "./printer";
 
 export type BinaryOpType =
@@ -50,13 +51,14 @@ export class Rational extends BaseNode<"RATIONAL"> {
     readonly numerator: bigint,
     readonly denominator: bigint,
     readonly exponent: bigint,
+    readonly decimal: boolean = false,
   ) {
     super("RATIONAL");
   }
 
   toString(): string {
     const s = formatRational(this);
-    return this.numerator < 0n || this.denominator > 1n ? `(${s})` : s;
+    return this.numerator < 0n || !isDecimal(this) ? `(${s})` : s;
   }
 }
 

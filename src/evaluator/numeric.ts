@@ -34,13 +34,23 @@ export function evaluateNumericBinary(
 
   const { c1, c2, exp } = aligned;
   if (a.denominator === b.denominator) {
-    return normalizeRational(subtract ? c1 - c2 : c1 + c2, a.denominator, exp);
+    return normalizeRational(
+      subtract ? c1 - c2 : c1 + c2,
+      a.denominator,
+      exp,
+      a.decimal && b.decimal,
+    );
   }
 
   const num = subtract
     ? c1 * b.denominator - c2 * a.denominator
     : c1 * b.denominator + c2 * a.denominator;
-  return normalizeRational(num, a.denominator * b.denominator, exp);
+  return normalizeRational(
+    num,
+    a.denominator * b.denominator,
+    exp,
+    a.decimal && b.decimal,
+  );
 }
 
 export function evaluateNumericMultiply(
@@ -53,6 +63,7 @@ export function evaluateNumericMultiply(
     a.numerator * b.numerator,
     a.denominator * b.denominator,
     a.exponent + b.exponent,
+    a.decimal && b.decimal,
   );
 }
 
@@ -98,6 +109,7 @@ export function evaluateNumericMod(
     floorMod(c1 * b.denominator, c2 * a.denominator),
     a.denominator * b.denominator,
     exp,
+    a.decimal && b.decimal,
   );
 }
 
