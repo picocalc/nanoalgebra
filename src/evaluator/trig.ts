@@ -1,6 +1,6 @@
 import { isPi, isZero, startsWithNegSign } from "#lib/assertions";
 import { HALF, ONE, SQRT_THREE, THREE, TWO, ZERO } from "#lib/constants";
-import { tryToFraction } from "#lib/convert";
+import { tryToFraction } from "#lib/fraction";
 import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Undefined } from "#lib/nodes";
 import { floorMod } from "#math/modulo";

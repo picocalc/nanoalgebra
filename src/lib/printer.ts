@@ -4,24 +4,25 @@ import {
   isNumerical,
   startsWithNegSign,
 } from "./assertions";
-import type { BinaryNode, Decimal, DefinedNodeType, TreeNode } from "./nodes";
+import { tryToFraction } from "./fraction";
+import type { BinaryNode, DefinedNodeType, Rational, TreeNode } from "./nodes";
 
 const PRECEDENCE = {
   INTEGER: 4,
-  DECIMAL: 4,
+  RATIONAL: 4,
   SYMBOL: 4,
   FUNCTION: 4,
   POWER: 3,
   MULTIPLY: 2,
-  FRACTION: 2,
   DIVIDE: 2,
   MOD: 2,
   ADD: 1,
   SUBTRACT: 1,
 } as const satisfies Record<DefinedNodeType, number>;
 
-function getPrecedence(node: TreeNode) {
+function getPrecedence(node: TreeNode): number {
   if (node.type === "UNDEFINED") return getPrecedence(node.node);
+  if (node.type === "RATIONAL" && node.denominator > 1n) return 2;
   return PRECEDENCE[node.type];
 }
 
@@ -32,7 +33,9 @@ function isRightAssociative(node: BinaryNode) {
 function startsWithDigit(node: TreeNode): boolean {
   if (node.type === "UNDEFINED") return startsWithDigit(node.node);
   if (node.type === "INTEGER") return node.value >= 0n;
-  if (node.type === "DECIMAL") return node.whole >= 0n;
+  if (node.type === "RATIONAL") {
+    return node.numerator >= 0n && node.denominator === 1n;
+  }
   if (node.type === "FUNCTION" && node.name === "factorial") {
     return startsWithDigit(node.arg);
   }
@@ -67,11 +70,8 @@ function printNode(node: TreeNode, u = false): string {
     case "INTEGER":
       return node.value.toString();
 
-    case "DECIMAL":
-      return formatDecimal(node);
-
-    case "FRACTION":
-      return `${node.numerator}/${node.denominator}`;
+    case "RATIONAL":
+      return formatRational(node);
 
     case "ADD":
       return printBinary(node, " + ", u);
@@ -85,7 +85,7 @@ function printNode(node: TreeNode, u = false): string {
         left.type === "INTEGER" &&
         left.value === -1n &&
         right.type !== "INTEGER" &&
-        right.type !== "DECIMAL" &&
+        !(right.type === "RATIONAL" && right.denominator === 1n) &&
         right.type !== "UNDEFINED" &&
         !startsWithNegSign(right)
       ) {
@@ -104,27 +104,35 @@ function printNode(node: TreeNode, u = false): string {
         (right.type === "FUNCTION" && !startsWithDigit(right)) ||
         (right.type === "POWER" && right.left.type === "SYMBOL")
       ) {
-        if (left.type === "INTEGER" || left.type === "DECIMAL") {
+        if (
+          left.type === "INTEGER" ||
+          (left.type === "RATIONAL" && left.denominator === 1n)
+        ) {
           return `${printNode(left, u)}${printNode(right, u)}`;
         }
-        if (left.type === "FRACTION") {
-          const coeff =
-            left.numerator === 1n
-              ? ""
-              : left.numerator === -1n
-                ? "-"
-                : `${left.numerator}`;
-          return `${coeff}${printNode(right, u)}/${left.denominator}`;
+        if (left.type === "RATIONAL") {
+          const frac = tryToFraction(left);
+          if (frac) {
+            const coeff =
+              frac.numerator === 1n
+                ? ""
+                : frac.numerator === -1n
+                  ? "-"
+                  : `${frac.numerator}`;
+            return `${coeff}${printNode(right, u)}/${frac.denominator}`;
+          }
         }
       }
       if (
-        left.type === "FRACTION" &&
-        (left.numerator === 1n || left.numerator === -1n) &&
+        left.type === "RATIONAL" &&
         right.type === "FUNCTION" &&
         startsWithDigit(right)
       ) {
-        const sign = left.numerator === -1n ? "-" : "";
-        return `${sign}${printNode(right, u)}/${left.denominator}`;
+        const frac = tryToFraction(left);
+        if (frac && (frac.numerator === 1n || frac.numerator === -1n)) {
+          const sign = frac.numerator === -1n ? "-" : "";
+          return `${sign}${printNode(right, u)}/${frac.denominator}`;
+        }
       }
       return printBinary(node, " * ", u);
     }
@@ -155,7 +163,7 @@ function printNode(node: TreeNode, u = false): string {
   }
 }
 
-function formatDecimal({ whole, exponent }: Decimal): string {
+function formatDecimal(whole: bigint, exponent: bigint): string {
   if (whole === 0n) return "0";
   const isNegative = whole < 0n;
   const s = (isNegative ? -whole : whole).toString();
@@ -175,4 +183,12 @@ function formatDecimal({ whole, exponent }: Decimal): string {
   return isNegative ? `-${result}` : result;
 }
 
-export { printNode, formatDecimal };
+function formatRational(node: Rational): string {
+  const { numerator, denominator, exponent } = node;
+  if (denominator === 1n) return formatDecimal(numerator, exponent);
+  const frac = tryToFraction(node);
+  if (frac) return `${frac.numerator}/${frac.denominator}`;
+  return `${numerator}/${denominator} * 1e${exponent}`;
+}
+
+export { printNode, formatRational };

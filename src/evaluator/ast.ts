@@ -1,18 +1,11 @@
-import {
-  isAbovePowThreshold,
-  isFunction,
-  isNumerical,
-  isOne,
-  isTwo,
-  isZero,
-} from "#lib/assertions";
+import { isFunction, isNumerical, isOne, isTwo, isZero } from "#lib/assertions";
 import { ONE } from "#lib/constants";
-import { negate, normalizeDecimal } from "#lib/convert";
+import { negate } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
-import { Integer, Multiply } from "#lib/nodes";
+import { Multiply } from "#lib/nodes";
 
-import { evaluateNumericBinary, evaluateNumericMultiply } from "./numeric";
+import { evaluateNumericBinary } from "./numeric";
 
 export function getBaseAndExp(node: TreeNode): {
   base: TreeNode;
@@ -26,12 +19,6 @@ export type Term = { coeff: NumericalNode; body: TreeNode };
 type Factors = Term & { factors: TreeNode[]; parts: TreeNode[] };
 
 export function extractFactors(node: TreeNode): Factors {
-  if (node.type === "DECIMAL" && isAbovePowThreshold(10n, node.exponent)) {
-    const coeff = new Integer(node.whole);
-    const scale = normalizeDecimal(1n, node.exponent);
-    const parts = isOne(coeff) ? [scale] : [coeff, scale];
-    return { coeff, factors: [scale], body: scale, parts };
-  }
   if (isNumerical(node)) {
     const parts = isOne(node) ? [] : [node];
     return { coeff: node, factors: [], body: ONE, parts };
@@ -93,16 +80,6 @@ export function addTerms(terms: Term[]): Term[] {
         break;
       }
 
-      if (existing.body.type === "DECIMAL" && term.body.type === "DECIMAL") {
-        const a = evaluateNumericMultiply(existing.coeff, existing.body);
-        const b = evaluateNumericMultiply(term.coeff, term.body);
-        const merged = a && b ? evaluateNumericBinary(a, b) : null;
-        if (!merged) continue;
-        output.splice(i, 1);
-        if (!isZero(merged)) terms.push(extractFactors(merged));
-        mergedWithExisting = true;
-        break;
-      }
       if (
         isEqual(existing.coeff, term.coeff) &&
         isPythagoreanPair(existing.body, term.body)

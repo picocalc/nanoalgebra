@@ -10,7 +10,8 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import { negate, tryToFraction } from "#lib/convert";
+import { negate } from "#lib/convert";
+import { tryToFraction } from "#lib/fraction";
 import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
 import { FunctionCall, Power } from "#lib/nodes";
 
@@ -185,7 +186,13 @@ export function tryComplexPower(
   right: DefinedNode,
 ): TreeNode | null {
   if (isI(left)) {
-    if (right.type === "DECIMAL" && right.exponent >= 2n) return ONE;
+    if (
+      right.type === "RATIONAL" &&
+      right.denominator === 1n &&
+      right.exponent >= 2n
+    ) {
+      return ONE;
+    }
 
     const expInt = tryGetIntegerValue(right);
     if (expInt) {

@@ -1,12 +1,8 @@
+import type { Fraction } from "./fraction";
 import { gcd } from "./gcd";
 import { extractPerfectPower } from "./iroot";
 
-export type Rational = {
-  readonly numerator: bigint;
-  readonly denominator: bigint;
-};
-
-export function log(x: Rational, base: Rational): Rational | null {
+export function log(x: Fraction, base: Fraction): Fraction | null {
   const [xn, xd] = [x.numerator, x.denominator];
   const [bn, bd] = [base.numerator, base.denominator];
 

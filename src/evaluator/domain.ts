@@ -123,7 +123,9 @@ export class Domain {
 
   public isInteger(node: TreeNode): boolean {
     if (node.type === "INTEGER") return true;
-    if (node.type === "DECIMAL") return node.exponent >= 0n;
+    if (node.type === "RATIONAL") {
+      return node.denominator === 1n && node.exponent >= 0n;
+    }
     if (node.type === "FUNCTION" && node.args.length === 1) {
       if (node.name === "floor" || node.name === "ceil") return true;
       if (node.name === "abs" || node.name === "factorial") {

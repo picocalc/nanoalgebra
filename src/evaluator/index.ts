@@ -9,7 +9,6 @@ import {
   isZero,
 } from "#lib/assertions";
 import { E, ONE, ZERO } from "#lib/constants";
-import { normalizeDecimal } from "#lib/convert";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import {
   Add,
@@ -82,12 +81,9 @@ export class Evaluator {
   public simplify(node: TreeNode): TreeNode {
     switch (node.type) {
       case "INTEGER":
-      case "FRACTION":
+      case "RATIONAL":
       case "UNDEFINED":
         return node;
-
-      case "DECIMAL":
-        return normalizeDecimal(node.whole, node.exponent);
 
       case "SYMBOL": {
         if (this.domain.of(node) === "complex" && !this.domain.complex) {

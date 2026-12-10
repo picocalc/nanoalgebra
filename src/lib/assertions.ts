@@ -6,6 +6,7 @@ import type {
   FunctionCall,
   Multiply,
   NumericalNode,
+  Rational,
   Subtract,
   SymbolNode,
   TreeNode,
@@ -13,8 +14,7 @@ import type {
 
 export function isNegativeNumber(node: TreeNode): boolean {
   if (node.type === "INTEGER") return node.value < 0n;
-  if (node.type === "DECIMAL") return node.whole < 0n;
-  if (node.type === "FRACTION") return node.numerator < 0n;
+  if (node.type === "RATIONAL") return node.numerator < 0n;
   return false;
 }
 
@@ -39,16 +39,24 @@ export function isNegativeOne(node: TreeNode): boolean {
 }
 
 export function isHalf(node: TreeNode): boolean {
-  if (node.type === "FRACTION") return node.numerator * 2n === node.denominator;
-  return false;
+  return (
+    node.type === "RATIONAL" &&
+    node.numerator === 5n &&
+    node.denominator === 1n &&
+    node.exponent === -1n
+  );
+}
+
+export function isHalfInteger(node: Rational): boolean {
+  return (
+    node.denominator === 1n &&
+    node.exponent === -1n &&
+    node.numerator % 5n === 0n
+  );
 }
 
 export function isNumerical(node: TreeNode): node is NumericalNode {
-  return (
-    node.type === "INTEGER" ||
-    node.type === "DECIMAL" ||
-    node.type === "FRACTION"
-  );
+  return node.type === "INTEGER" || node.type === "RATIONAL";
 }
 
 export function isI(node: TreeNode): node is SymbolNode<"i"> {
@@ -105,15 +113,14 @@ export function startsWithNegSign(node: TreeNode): boolean {
 }
 
 export function isEvenRoot(exp: TreeNode): boolean {
-  if (exp.type === "FRACTION") return exp.denominator % 2n === 0n;
-  if (exp.type !== "DECIMAL") return false;
-  if (exp.exponent >= 0n || exp.whole === 0n) return false;
+  if (exp.type !== "RATIONAL") return false;
+  if (exp.exponent >= 0n || exp.numerator === 0n) return false;
 
   const e = -exp.exponent;
-  let w = exp.whole < 0n ? -exp.whole : exp.whole;
+  let n = exp.numerator < 0n ? -exp.numerator : exp.numerator;
   let twos = 0n;
-  while ((w & 1n) === 0n && twos < e) {
-    w >>= 1n;
+  while ((n & 1n) === 0n && twos < e) {
+    n >>= 1n;
     twos += 1n;
   }
   return twos < e;

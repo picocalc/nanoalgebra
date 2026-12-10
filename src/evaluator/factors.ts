@@ -7,8 +7,9 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE } from "#lib/constants";
-import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
+import { fromFraction, negate } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
+import { tryToFraction } from "#lib/fraction";
 import type { TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Power } from "#lib/nodes";
 import { factorialQuotient } from "#math/factorial";
@@ -115,7 +116,7 @@ function tryMergeFactorPair(
         if (!f1 || !f2 || !fTotal) return null;
         const rootDenom = lcm(f1.denominator, f2.denominator);
         const outerExp = (fTotal.numerator * rootDenom) / fTotal.denominator;
-        const rootNode = ctx.power(a.base, normalizeFraction(1n, rootDenom));
+        const rootNode = ctx.power(a.base, fromFraction(1n, rootDenom));
         const res = new Power(rootNode, new Integer(outerExp));
         return negateResult ? [MINUS_ONE, res] : [res];
       }

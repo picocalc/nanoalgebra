@@ -1,7 +1,10 @@
+import { gcd } from "#math/gcd";
+
 import { isAbovePowThreshold, isNegativeOne, isNumerical } from "./assertions";
 import { MINUS_ONE, ZERO } from "./constants";
+import { EvaluatorError } from "./errors";
 import type { DefinedNode, NumericalNode, TreeNode } from "./nodes";
-import { Undefined, Decimal, Fraction, Integer, Multiply } from "./nodes";
+import { Integer, Multiply, Rational, Undefined } from "./nodes";
 
 export function negate(node: NumericalNode): NumericalNode;
 export function negate(node: DefinedNode): Multiply;
@@ -10,46 +13,90 @@ export function negate(node: TreeNode): Multiply | Undefined;
 export function negate(node: TreeNode) {
   if (node.type === "UNDEFINED") return node;
   if (node.type === "INTEGER") return new Integer(-node.value);
-  if (node.type === "DECIMAL") return new Decimal(-node.whole, node.exponent);
-  if (node.type === "FRACTION")
-    return new Fraction(-node.numerator, node.denominator);
+  if (node.type === "RATIONAL") {
+    return new Rational(-node.numerator, node.denominator, node.exponent);
+  }
   if (node.type === "MULTIPLY") {
     if (node.right.type === "UNDEFINED") return node;
     if (isNegativeOne(node.left)) return node.right;
-    if (isNumerical(node.left))
+    if (isNumerical(node.left)) {
       return new Multiply(negate(node.left), node.right);
+    }
   }
   return new Multiply(MINUS_ONE, node);
 }
 
-export function tryToFraction(node: TreeNode): Fraction | null {
-  if (!isNumerical(node)) return null;
-  if (node.type === "FRACTION") return node;
-  if (node.type === "INTEGER") return new Fraction(node.value, 1n);
-  if (node.whole && isAbovePowThreshold(10n, node.exponent)) return null;
-  return new Fraction(node.whole, 10n ** -node.exponent);
+function stripTrailingZeros(
+  numerator: bigint,
+  exponent: bigint,
+): [bigint, bigint] {
+  let n = numerator;
+  let e = exponent;
+  while (n !== 0n && n % 10n === 0n) {
+    n /= 10n;
+    e++;
+  }
+  return [n, e];
 }
 
-export function normalizeDecimal(
-  coeff: bigint,
-  exp: bigint,
-): Decimal | Integer {
-  if (coeff === 0n) return ZERO;
-  if (exp > 0n && !isAbovePowThreshold(10n, exp)) {
-    return new Integer(coeff * 10n ** exp);
-  }
-  while (coeff % 10n === 0n) {
-    coeff /= 10n;
-    exp += 1n;
-  }
-  if (exp === 0n) return new Integer(coeff);
-  if (exp > 0n && !isAbovePowThreshold(10n, exp)) {
-    return new Integer(coeff * 10n ** exp);
-  }
-  return new Decimal(coeff, exp);
+export function toRational(node: NumericalNode): Rational {
+  if (node.type === "RATIONAL") return node;
+  const [n, e] = stripTrailingZeros(node.value, 0n);
+  return new Rational(n, 1n, e);
 }
 
-export function normalizeFraction(n: bigint, d: bigint): Integer | Fraction {
-  const frac = new Fraction(n, d);
-  return frac.denominator === 1n ? new Integer(frac.numerator) : frac;
+export function normalizeRational(
+  numerator: bigint,
+  denominator: bigint,
+  exponent: bigint,
+): NumericalNode {
+  if (denominator === 0n) throw new EvaluatorError("Division by zero");
+  if (numerator === 0n) return ZERO;
+
+  let n = denominator < 0n ? -numerator : numerator;
+  let d = denominator < 0n ? -denominator : denominator;
+  let e = exponent;
+
+  const g = gcd(n < 0n ? -n : n, d);
+  n /= g;
+  d /= g;
+
+  let twos = 0n;
+  let fives = 0n;
+  while (d % 2n === 0n) {
+    d /= 2n;
+    twos++;
+  }
+  while (d % 5n === 0n) {
+    d /= 5n;
+    fives++;
+  }
+  if (twos > 0n || fives > 0n) {
+    const shift = twos > fives ? twos : fives;
+    const scale = twos > fives ? 5n ** (twos - fives) : 2n ** (fives - twos);
+    n *= scale;
+    e -= shift;
+  }
+
+  [n, e] = stripTrailingZeros(n, e);
+
+  if (d === 1n && e >= 0n && !isAbovePowThreshold(10n, e)) {
+    return new Integer(n * 10n ** e);
+  }
+
+  return new Rational(n, d, e);
+}
+
+export function fromFraction(
+  numerator: bigint,
+  denominator: bigint,
+): Integer | Rational {
+  return normalizeRational(numerator, denominator, 0n);
+}
+
+export function fromDecimal(
+  whole: bigint,
+  exponent: bigint,
+): Integer | Rational {
+  return normalizeRational(whole, 1n, exponent);
 }

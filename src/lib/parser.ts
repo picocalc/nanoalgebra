@@ -3,11 +3,10 @@ import type { Token } from "#lib/lexer";
 import { mergeSetWithDefaults } from "#utils/merge";
 
 import { ZERO } from "./constants";
-import { negate } from "./convert";
+import { fromDecimal, negate } from "./convert";
 import type { TreeNode } from "./nodes";
 import {
   Add,
-  Decimal,
   Divide,
   FunctionCall,
   Integer,
@@ -143,7 +142,7 @@ export class Parser {
           exp += BigInt(token.exponent);
         }
 
-        return new Decimal(coeff, exp);
+        return fromDecimal(coeff, exp);
       }
 
       return new Integer(token.whole);
