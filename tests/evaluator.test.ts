@@ -375,6 +375,7 @@ describe("simplify", () => {
       expect(printNode(simplify("1/2 + 0.5"))).toBe("1");
       expect(printNode(simplify("1/2 + 2e5"))).toBe("400001/2");
       expect(printNode(simplify("(1/3)(1/2)"))).toBe("1/6");
+      expect(printNode(simplify("10/7"))).toBe("10/7");
     });
 
     it("handles division by 0", () => {
