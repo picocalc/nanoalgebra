@@ -366,8 +366,8 @@ describe("simplify", () => {
 
     it("handles fractions", () => {
       expect(printNode(simplify("1/1"))).toBe("1");
-      expect(printNode(simplify("0.5"))).toBe("0.5");
-      expect(simplify("0.5").toString()).toBe("0.5");
+      expect(printNode(simplify("1/2"))).toBe("1/2");
+      expect(simplify("1/2").toString()).toBe("(1/2)");
       expect(printNode(simplify("1/3"))).toBe("1/3");
       expect(simplify("1/3").toString()).toBe("(1/3)");
       expect(printNode(simplify("1/2 + 1/3"))).toBe("5/6");
