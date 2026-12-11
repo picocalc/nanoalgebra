@@ -97,7 +97,7 @@ export function addTerms(terms: Term[]): Term[] {
   return output;
 }
 
-export function isPythagoreanPair(a: TreeNode, b: TreeNode): boolean {
+function isPythagoreanPair(a: TreeNode, b: TreeNode): boolean {
   if (a.type !== "POWER" || b.type !== "POWER") return false;
   if (!isTwo(a.right) || !isTwo(b.right)) return false;
   return (

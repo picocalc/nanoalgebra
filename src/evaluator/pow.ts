@@ -106,8 +106,7 @@ export function evaluateNumericPower(
         reducedExp.value,
       );
       if (mag.type === "POWER") return null;
-      const signed = isNegResult ? negate(mag) : mag;
-      return isOne(scale) ? signed : ctx.multiply(signed, scale);
+      return ctx.multiply(isNegResult ? negate(mag) : mag, scale);
     }
     const reduced = tryToFraction(reducedExp);
     if (!reduced) return null;
@@ -122,8 +121,7 @@ export function evaluateNumericPower(
     const root = fromFraction(numRoot.outside, denRoot.outside);
     const mag = expNum === 1n ? root : evaluateIntegerPower(root, expNum);
     if (mag.type === "POWER") return null;
-    const signed = isNegResult ? negate(mag) : mag;
-    return ctx.multiply(signed, scale);
+    return ctx.multiply(isNegResult ? negate(mag) : mag, scale);
   }
 
   const remExp = floorMod(expNum, expDen);
@@ -149,9 +147,7 @@ export function evaluateNumericPower(
   const outerFromWhole = evaluateIntegerPower(innerBase, wholeExp);
   if (outerFromWhole.type === "POWER") return null;
 
-  let outer = ctx.multiply(outerFromRoot, outerFromWhole);
-
-  if (!isOne(scale)) outer = ctx.multiply(outer, scale);
+  let outer = ctx.multiply(ctx.multiply(outerFromRoot, outerFromWhole), scale);
 
   const complementExp = expDen - remExp;
   if (
@@ -164,8 +160,7 @@ export function evaluateNumericPower(
   const radicand = numRoot.inside ** remExp * denRoot.inside ** complementExp;
   const radRoot = extractNthRoot(radicand, expDen);
 
-  const radScale = fromFraction(radRoot.outside, denRoot.inside);
-  if (!isOne(radScale)) outer = ctx.multiply(outer, radScale);
+  outer = ctx.multiply(outer, fromFraction(radRoot.outside, denRoot.inside));
 
   const radPow = extractPerfectPower(radRoot.inside);
   const innerPower = new Power(
