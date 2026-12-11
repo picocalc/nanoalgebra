@@ -49,21 +49,14 @@ export function toComplexParts(
   return ctx.domain.isReal(re) && ctx.domain.isReal(im) ? { re, im } : null;
 }
 
-export function buildComplex(
-  ctx: EvalContext,
-  re: TreeNode,
-  im: TreeNode,
-): TreeNode {
+function buildComplex(ctx: EvalContext, re: TreeNode, im: TreeNode): TreeNode {
   if (isZero(im)) return re;
   const imag = ctx.multiply(im, I);
   if (isZero(re)) return imag;
   return ctx.add(re, imag);
 }
 
-export function conjugateComplex(
-  ctx: EvalContext,
-  pair: ComplexPair,
-): TreeNode {
+function conjugateComplex(ctx: EvalContext, pair: ComplexPair): TreeNode {
   return buildComplex(ctx, pair.re, ctx.negate(pair.im));
 }
 
