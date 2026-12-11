@@ -117,7 +117,7 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
   return original;
 }
 
-export function extractLogFactor(
+function extractLogFactor(
   domain: Domain,
   factors: readonly TreeNode[],
 ): { fn: FunctionCall; rest: TreeNode[] } | null {
