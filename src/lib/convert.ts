@@ -31,6 +31,15 @@ export function negate(node: TreeNode) {
   return new Multiply(MINUS_ONE, node);
 }
 
+export function invert(node: Rational): NumericalNode {
+  return normalizeRational(
+    node.denominator,
+    node.numerator,
+    -node.exponent,
+    node.decimal,
+  );
+}
+
 function stripTrailingZeros(
   numerator: bigint,
   exponent: bigint,

@@ -7,7 +7,7 @@ import {
   isZero,
 } from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
-import { fromDecimal, fromFraction, negate } from "#lib/convert";
+import { fromFraction, negate, invert } from "#lib/convert";
 import { isEqual } from "#lib/equality";
 import { tryToFraction } from "#lib/fraction";
 import type { DefinedNode, NumericalNode, TreeNode } from "#lib/nodes";
@@ -80,19 +80,9 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
     return new Undefined(original);
   if (isOne(node)) return ZERO;
   if (isE(node)) return ONE;
-  const frac = tryToFraction(node);
-  if (frac) {
-    if (frac.numerator === 1n && frac.denominator !== 1n) {
-      return negate(evaluateLog(ctx, new Integer(frac.denominator)));
-    }
-  } else if (
-    node.type === "RATIONAL" &&
-    node.numerator === 1n &&
-    node.exponent < 0n
-  ) {
-    return negate(
-      evaluateLog(ctx, fromDecimal(node.denominator, -node.exponent)),
-    );
+  if (node.type === "RATIONAL") {
+    const inv = invert(node);
+    if (ctx.domain.isInteger(inv)) return negate(evaluateLog(ctx, inv));
   }
   if (node.type === "POWER") {
     if (ctx.domain.isPositive(node.left) && ctx.domain.isReal(node.right))
