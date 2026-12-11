@@ -84,9 +84,6 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
   if (left.type === "INTEGER" && right.type === "INTEGER") {
     return left.value === right.value;
   }
-  if (left.type === "INTEGER" && right.type === "INTEGER") {
-    return left.value === right.value;
-  }
   if (left.type === "RATIONAL" && right.type === "RATIONAL") {
     return (
       left.numerator === right.numerator &&

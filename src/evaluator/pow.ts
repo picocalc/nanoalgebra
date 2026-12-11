@@ -147,8 +147,6 @@ export function evaluateNumericPower(
   const outerFromWhole = evaluateIntegerPower(innerBase, wholeExp);
   if (outerFromWhole.type === "POWER") return null;
 
-  let outer = ctx.multiply(ctx.multiply(outerFromRoot, outerFromWhole), scale);
-
   const complementExp = expDen - remExp;
   if (
     isAbovePowThreshold(numRoot.inside, remExp) ||
@@ -160,6 +158,7 @@ export function evaluateNumericPower(
   const radicand = numRoot.inside ** remExp * denRoot.inside ** complementExp;
   const radRoot = extractNthRoot(radicand, expDen);
 
+  let outer = ctx.multiply(ctx.multiply(outerFromRoot, outerFromWhole), scale);
   outer = ctx.multiply(outer, fromFraction(radRoot.outside, denRoot.inside));
 
   const radPow = extractPerfectPower(radRoot.inside);
