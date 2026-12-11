@@ -1,6 +1,5 @@
 import { isAddOrSubtract, isMultiplyOrDivide, isZero } from "#lib/assertions";
 import { ONE } from "#lib/constants";
-import { tryToFraction } from "#lib/convert";
 import type { TreeNode } from "#lib/nodes";
 
 import type { Term } from "./ast";
@@ -9,8 +8,12 @@ import type { EvalContext } from "./context";
 
 export function hasRadical(node: TreeNode): boolean {
   if (node.type === "POWER") {
-    const exp = tryToFraction(node.right);
-    if (exp && exp.denominator !== 1n) return true;
+    if (
+      node.right.type === "RATIONAL" &&
+      (node.right.denominator !== 1n || node.right.exponent < 0n)
+    ) {
+      return true;
+    }
     return hasRadical(node.left) || hasRadical(node.right);
   }
   if (isAddOrSubtract(node) || isMultiplyOrDivide(node)) {

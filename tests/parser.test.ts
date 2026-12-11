@@ -7,9 +7,9 @@ describe("parse", () => {
   it("handles unary negation", () => {
     expect(parse("-1")).toMatchObject({ type: "INTEGER", value: -1n });
     expect(parse("-2.5")).toMatchObject({
-      type: "DECIMAL",
-      whole: -25n,
-      exponent: -1n,
+      type: "RATIONAL",
+      numerator: -25n,
+      denominator: 1n,
     });
     expect(parse("-(1 + 1)")).toMatchObject({
       type: "MULTIPLY",

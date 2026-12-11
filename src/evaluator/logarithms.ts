@@ -7,8 +7,9 @@ import {
   isZero,
 } from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
-import { negate, normalizeFraction, tryToFraction } from "#lib/convert";
+import { fromFraction, negate, invert } from "#lib/convert";
 import { isEqual } from "#lib/equality";
+import { tryToFraction } from "#lib/fraction";
 import type { DefinedNode, NumericalNode, TreeNode } from "#lib/nodes";
 import { FunctionCall, Integer, Undefined } from "#lib/nodes";
 import { log } from "#math/log";
@@ -29,7 +30,7 @@ export function tryRationalLog(
   const result = log(x, b);
   if (!result) return null;
 
-  return normalizeFraction(result.numerator, result.denominator);
+  return fromFraction(result.numerator, result.denominator);
 }
 
 export function combineLogTerms(ctx: EvalContext, terms: Term[]): TreeNode {
@@ -79,9 +80,9 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
     return new Undefined(original);
   if (isOne(node)) return ZERO;
   if (isE(node)) return ONE;
-  const frac = tryToFraction(node);
-  if (frac?.numerator === 1n && frac.denominator !== 1n) {
-    return negate(evaluateLog(ctx, new Integer(frac.denominator)));
+  if (node.type === "RATIONAL") {
+    const inv = invert(node);
+    if (ctx.domain.isInteger(inv)) return negate(evaluateLog(ctx, inv));
   }
   if (node.type === "POWER") {
     if (ctx.domain.isPositive(node.left) && ctx.domain.isReal(node.right))
@@ -106,7 +107,7 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
   return original;
 }
 
-export function extractLogFactor(
+function extractLogFactor(
   domain: Domain,
   factors: readonly TreeNode[],
 ): { fn: FunctionCall; rest: TreeNode[] } | null {
@@ -129,15 +130,14 @@ export function tryAbsorbLogCoeff(
   if (!extracted || !isNumerical(extracted.fn.arg)) return null;
 
   const arg = extracted.fn.arg;
-  const base = tryToFraction(arg) ?? arg;
   const frac = tryToFraction(coeff);
   const sign = frac && frac.numerator < 0n ? -1n : 1n;
   const absNum = frac ? frac.numerator * sign : 0n;
   const split = frac && absNum !== 1n;
-  const outer = split ? normalizeFraction(sign, frac.denominator) : ONE;
-  const inner = split ? new Integer(absNum) : (frac ?? coeff);
+  const outer = split ? fromFraction(sign, frac.denominator) : ONE;
+  const inner = split ? new Integer(absNum) : coeff;
 
-  const powered = ctx.power(base, inner);
+  const powered = ctx.power(arg, inner);
   if (!isNumerical(powered)) return null;
 
   return ctx.multiplyAll([outer, ...extracted.rest, evaluateLog(ctx, powered)]);

@@ -10,7 +10,8 @@ import {
   tryGetIntegerValue,
 } from "#lib/assertions";
 import { I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import { negate, tryToFraction } from "#lib/convert";
+import { negate } from "#lib/convert";
+import { tryToFraction } from "#lib/fraction";
 import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
 import { FunctionCall, Power } from "#lib/nodes";
 
@@ -48,21 +49,14 @@ export function toComplexParts(
   return ctx.domain.isReal(re) && ctx.domain.isReal(im) ? { re, im } : null;
 }
 
-export function buildComplex(
-  ctx: EvalContext,
-  re: TreeNode,
-  im: TreeNode,
-): TreeNode {
+function buildComplex(ctx: EvalContext, re: TreeNode, im: TreeNode): TreeNode {
   if (isZero(im)) return re;
   const imag = ctx.multiply(im, I);
   if (isZero(re)) return imag;
   return ctx.add(re, imag);
 }
 
-export function conjugateComplex(
-  ctx: EvalContext,
-  pair: ComplexPair,
-): TreeNode {
+function conjugateComplex(ctx: EvalContext, pair: ComplexPair): TreeNode {
   return buildComplex(ctx, pair.re, ctx.negate(pair.im));
 }
 
@@ -185,7 +179,13 @@ export function tryComplexPower(
   right: DefinedNode,
 ): TreeNode | null {
   if (isI(left)) {
-    if (right.type === "DECIMAL" && right.exponent >= 2n) return ONE;
+    if (
+      right.type === "RATIONAL" &&
+      right.denominator === 1n &&
+      right.exponent >= 2n
+    ) {
+      return ONE;
+    }
 
     const expInt = tryGetIntegerValue(right);
     if (expInt) {

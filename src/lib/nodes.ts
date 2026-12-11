@@ -1,7 +1,5 @@
-import { gcd } from "#math/gcd";
-
-import { EvaluatorError } from "./errors";
-import { formatDecimal } from "./printer";
+import { isDecimal } from "./assertions";
+import { formatRational } from "./printer";
 
 export type BinaryOpType =
   | "ADD"
@@ -12,8 +10,7 @@ export type BinaryOpType =
   | "POWER";
 export type DefinedNodeType =
   | "INTEGER"
-  | "DECIMAL"
-  | "FRACTION"
+  | "RATIONAL"
   | "SYMBOL"
   | "FUNCTION"
   | BinaryOpType;
@@ -49,42 +46,19 @@ export class Integer extends BaseNode<"INTEGER"> {
   }
 }
 
-export class Decimal extends BaseNode<"DECIMAL"> {
-  constructor(
-    readonly whole: bigint,
-    readonly exponent: bigint,
-  ) {
-    super("DECIMAL");
-  }
-
-  toString(): string {
-    const s = formatDecimal(this);
-    return this.whole < 0n ? `(${s})` : s;
-  }
-}
-
-export class Fraction extends BaseNode<"FRACTION"> {
+export class Rational extends BaseNode<"RATIONAL"> {
   constructor(
     readonly numerator: bigint,
     readonly denominator: bigint,
+    readonly exponent: bigint,
+    readonly decimal: boolean = false,
   ) {
-    super("FRACTION");
-    if (denominator === 0n) throw new EvaluatorError("Division by zero");
-
-    let n = numerator;
-    let d = denominator;
-    if (d < 0n) {
-      n = -n;
-      d = -d;
-    }
-
-    const g = gcd(n < 0n ? -n : n, d);
-    this.numerator = n / g;
-    this.denominator = d / g;
+    super("RATIONAL");
   }
 
   toString(): string {
-    return `(${this.numerator}/${this.denominator})`;
+    const s = formatRational(this);
+    return this.numerator < 0n || !isDecimal(this) ? `(${s})` : s;
   }
 }
 
@@ -193,7 +167,7 @@ export class FunctionCall extends BaseNode<"FUNCTION"> {
   }
 }
 
-export type NumericalNode = Integer | Decimal | Fraction;
+export type NumericalNode = Integer | Rational;
 
 export type BinaryNode = Add | Subtract | Multiply | Divide | Modulo | Power;
 

@@ -4,7 +4,7 @@ import {
   startsWithNegSign,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import { tryToFraction } from "#lib/convert";
+import { tryToFraction } from "#lib/fraction";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { Integer, FunctionCall } from "#lib/nodes";
 
@@ -16,12 +16,13 @@ function evaluateNumericFloorCeil(
   node: NumericalNode,
   op: "floor" | "ceil",
 ): Integer | FunctionCall {
-  if (node.type === "DECIMAL" && node.exponent < 0n) {
-    if (node.whole === 0n) return ZERO;
-    if (BigInt.bitLength(node.whole) <= -node.exponent) {
-      if (op === "floor") return node.whole > 0n ? ZERO : MINUS_ONE;
-      return node.whole > 0n ? ONE : ZERO;
-    }
+  if (
+    node.type === "RATIONAL" &&
+    node.exponent < 0n &&
+    BigInt.bitLength(node.numerator) <= -node.exponent
+  ) {
+    if (op === "floor") return node.numerator > 0n ? ZERO : MINUS_ONE;
+    return node.numerator > 0n ? ONE : ZERO;
   }
 
   const frac = tryToFraction(node);

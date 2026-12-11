@@ -9,7 +9,6 @@ import {
   isZero,
 } from "#lib/assertions";
 import { E, ONE, ZERO } from "#lib/constants";
-import { normalizeDecimal } from "#lib/convert";
 import type { DefinedNode, TreeNode } from "#lib/nodes";
 import {
   Add,
@@ -82,12 +81,9 @@ export class Evaluator {
   public simplify(node: TreeNode): TreeNode {
     switch (node.type) {
       case "INTEGER":
-      case "FRACTION":
+      case "RATIONAL":
       case "UNDEFINED":
         return node;
-
-      case "DECIMAL":
-        return normalizeDecimal(node.whole, node.exponent);
 
       case "SYMBOL": {
         if (this.domain.of(node) === "complex" && !this.domain.complex) {
@@ -214,8 +210,7 @@ export class Evaluator {
 
     if (isZero(left) || isZero(right)) return ZERO;
     if (isNumerical(left) && isNumerical(right)) {
-      const evaluated = evaluateNumericMultiply(left, right);
-      if (evaluated) return evaluated;
+      return evaluateNumericMultiply(left, right);
     }
     return this.tryMultiplySymbolic(left, right) ?? original;
   }
@@ -231,8 +226,7 @@ export class Evaluator {
     if (isZero(right)) return new Undefined(original);
     if (isZero(left)) return ZERO;
     if (isNumerical(left) && isNumerical(right)) {
-      const evaluated = evaluateNumericDivide(left, right);
-      if (evaluated) return evaluated;
+      return evaluateNumericDivide(left, right);
     }
     return this.tryDivideSymbolic(left, right) ?? original;
     // TODO(Roman): use this
@@ -334,7 +328,6 @@ export class Evaluator {
     if (changed) return this.ctx.multiplyAll(factors);
 
     const coeff = evaluateNumericMultiply(t1.coeff, t2.coeff);
-    if (!coeff) return null;
 
     const allFactors = [...t1.factors, ...t2.factors];
 
@@ -394,7 +387,6 @@ export class Evaluator {
       if (!factor) return null;
 
       const coeff = evaluateNumericDivide(num.coeff, den.coeff);
-      if (!coeff) return null;
 
       const { base, exp } = getBaseAndExp(factor);
       return this.multiply(coeff, this.power(base, this.ctx.negate(exp)));
@@ -409,7 +401,6 @@ export class Evaluator {
     if (!changed && isOne(den.coeff)) return null;
 
     const combined = evaluateNumericDivide(num.coeff, den.coeff);
-    if (!combined) return null;
     if (isZero(combined)) return ZERO;
 
     const numNode = this.multiply(combined, this.ctx.multiplyAll(factors));
