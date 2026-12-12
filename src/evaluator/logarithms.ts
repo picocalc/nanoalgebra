@@ -7,11 +7,12 @@ import {
   isZero,
 } from "#lib/assertions";
 import { ONE, ZERO } from "#lib/constants";
-import { fromFraction, negate, invert } from "#lib/convert";
+import { fraction, int, invert } from "#lib/convert";
 import { isEqual } from "#lib/equality";
 import { tryToFraction } from "#lib/fraction";
+import { negate } from "#lib/negate";
 import type { DefinedNode, NumericalNode, TreeNode } from "#lib/nodes";
-import { FunctionCall, Integer, Undefined } from "#lib/nodes";
+import { FunctionCall, Undefined } from "#lib/nodes";
 import { log } from "#math/log";
 
 import type { Term } from "./ast";
@@ -30,7 +31,7 @@ export function tryRationalLog(
   const result = log(x, b);
   if (!result) return null;
 
-  return fromFraction(result.numerator, result.denominator);
+  return fraction(result.numerator, result.denominator);
 }
 
 export function combineLogTerms(ctx: EvalContext, terms: Term[]): TreeNode {
@@ -80,7 +81,7 @@ export function evaluateLog(ctx: EvalContext, node: TreeNode): TreeNode {
     return new Undefined(original);
   if (isOne(node)) return ZERO;
   if (isE(node)) return ONE;
-  if (node.type === "RATIONAL") {
+  if (node.type === "NUMERICAL") {
     const inv = invert(node);
     if (ctx.domain.isInteger(inv)) return negate(evaluateLog(ctx, inv));
   }
@@ -134,8 +135,8 @@ export function tryAbsorbLogCoeff(
   const sign = frac && frac.numerator < 0n ? -1n : 1n;
   const absNum = frac ? frac.numerator * sign : 0n;
   const split = frac && absNum !== 1n;
-  const outer = split ? fromFraction(sign, frac.denominator) : ONE;
-  const inner = split ? new Integer(absNum) : coeff;
+  const outer = split ? fraction(sign, frac.denominator) : ONE;
+  const inner = split ? int(absNum) : coeff;
 
   const powered = ctx.power(arg, inner);
   if (!isNumerical(powered)) return null;

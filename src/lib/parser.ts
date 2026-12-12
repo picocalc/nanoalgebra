@@ -3,13 +3,13 @@ import type { Token } from "#lib/lexer";
 import { mergeSetWithDefaults } from "#utils/merge";
 
 import { ZERO } from "./constants";
-import { fromDecimal, negate } from "./convert";
+import { decimal } from "./convert";
+import { negate } from "./negate";
 import type { TreeNode } from "./nodes";
 import {
   Add,
   Divide,
   FunctionCall,
-  Integer,
   Modulo,
   Multiply,
   Power,
@@ -133,19 +133,15 @@ export class Parser {
 
       const frac = token.fraction?.replace(/0+$/, "") ?? "";
 
-      if (frac.length || token.exponent) {
-        const coeff = BigInt(token.whole + frac);
-        if (coeff === 0n) return ZERO;
+      const coeff = BigInt(token.whole + frac);
+      if (coeff === 0n) return ZERO;
 
-        let exp = -BigInt(frac.length);
-        if (token.exponent) {
-          exp += BigInt(token.exponent);
-        }
-
-        return fromDecimal(coeff, exp);
+      let exp = -BigInt(frac.length);
+      if (token.exponent) {
+        exp += BigInt(token.exponent);
       }
 
-      return new Integer(token.whole);
+      return decimal(coeff, exp);
     }
 
     if (token.type === "IDENTIFIER") {

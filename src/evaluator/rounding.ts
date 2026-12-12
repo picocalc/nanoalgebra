@@ -4,9 +4,10 @@ import {
   startsWithNegSign,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE, ZERO } from "#lib/constants";
+import { int } from "#lib/convert";
 import { tryToFraction } from "#lib/fraction";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
-import { Integer, FunctionCall } from "#lib/nodes";
+import { FunctionCall } from "#lib/nodes";
 
 import type { Term } from "./ast";
 import { extractTerms } from "./ast";
@@ -15,9 +16,8 @@ import type { EvalContext } from "./context";
 function evaluateNumericFloorCeil(
   node: NumericalNode,
   op: "floor" | "ceil",
-): Integer | FunctionCall {
+): NumericalNode | FunctionCall {
   if (
-    node.type === "RATIONAL" &&
     node.exponent < 0n &&
     BigInt.bitLength(node.numerator) <= -node.exponent
   ) {
@@ -31,8 +31,8 @@ function evaluateNumericFloorCeil(
   const { numerator, denominator } = frac;
   const q = numerator / denominator;
   const r = numerator % denominator;
-  if (op === "floor") return new Integer(r < 0n ? q - 1n : q);
-  return new Integer(r > 0n ? q + 1n : q);
+  if (op === "floor") return int(r < 0n ? q - 1n : q);
+  return int(r > 0n ? q + 1n : q);
 }
 
 export function evaluateFloorCeil(

@@ -9,8 +9,7 @@ export type BinaryOpType =
   | "MOD"
   | "POWER";
 export type DefinedNodeType =
-  | "INTEGER"
-  | "RATIONAL"
+  | "NUMERICAL"
   | "SYMBOL"
   | "FUNCTION"
   | BinaryOpType;
@@ -32,28 +31,14 @@ export class Undefined extends BaseNode<"UNDEFINED"> {
   }
 }
 
-export class Integer extends BaseNode<"INTEGER"> {
-  readonly value: bigint;
-
-  constructor(value: string | number | bigint) {
-    super("INTEGER");
-    this.value = BigInt(value);
-  }
-
-  toString(): string {
-    const s = this.value.toString();
-    return this.value < 0n ? `(${s})` : s;
-  }
-}
-
-export class Rational extends BaseNode<"RATIONAL"> {
+export class NumericalNode extends BaseNode<"NUMERICAL"> {
   constructor(
     readonly numerator: bigint,
     readonly denominator: bigint,
     readonly exponent: bigint,
     readonly decimal: boolean = false,
   ) {
-    super("RATIONAL");
+    super("NUMERICAL");
   }
 
   toString(): string {
@@ -166,8 +151,6 @@ export class FunctionCall extends BaseNode<"FUNCTION"> {
     return `${this.name}(${this.args.map((n) => n.toString()).join(", ")})`;
   }
 }
-
-export type NumericalNode = Integer | Rational;
 
 export type BinaryNode = Add | Subtract | Multiply | Divide | Modulo | Power;
 

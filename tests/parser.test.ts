@@ -1,24 +1,21 @@
 import { describe, it, expect } from "bun:test";
 
+import { decimal, int } from "#lib/convert";
 import { ParserError } from "#lib/parser";
 import { parse } from "#src";
 
 describe("parse", () => {
   it("handles unary negation", () => {
-    expect(parse("-1")).toMatchObject({ type: "INTEGER", value: -1n });
-    expect(parse("-2.5")).toMatchObject({
-      type: "RATIONAL",
-      numerator: -25n,
-      denominator: 1n,
-    });
+    expect(parse("-1")).toMatchObject(int(-1n));
+    expect(parse("-2.5")).toMatchObject(decimal(-25n, -1n));
     expect(parse("-(1 + 1)")).toMatchObject({
       type: "MULTIPLY",
-      left: { type: "INTEGER", value: -1n },
+      left: int(-1n),
       right: { type: "ADD" },
     });
     expect(parse("-pi")).toMatchObject({
       type: "MULTIPLY",
-      left: { type: "INTEGER", value: -1n },
+      left: int(-1n),
       right: { type: "SYMBOL" },
     });
   });
@@ -28,7 +25,7 @@ describe("parse", () => {
     expect(parse("sqrt(4)")).toMatchObject({
       type: "FUNCTION",
       name: "sqrt",
-      args: [{ type: "INTEGER", value: 4n }],
+      args: [int(4n)],
     });
   });
 
@@ -36,7 +33,7 @@ describe("parse", () => {
     expect(parse("5!")).toMatchObject({
       type: "FUNCTION",
       name: "factorial",
-      args: [{ type: "INTEGER", value: 5n }],
+      args: [int(5n)],
     });
   });
 

@@ -6,48 +6,54 @@ import type {
   FunctionCall,
   Multiply,
   NumericalNode,
-  Rational,
   Subtract,
   SymbolNode,
   TreeNode,
 } from "./nodes";
 
 export function isNegativeNumber(node: TreeNode): boolean {
-  if (node.type === "INTEGER") return node.value < 0n;
-  if (node.type === "RATIONAL") return node.numerator < 0n;
+  if (node.type === "NUMERICAL") return node.numerator < 0n;
   return false;
 }
 
 export function isZero(node: TreeNode): boolean {
-  if (node.type === "INTEGER") return node.value === 0n;
-  return false;
+  return node.type === "NUMERICAL" && node.numerator === 0n;
 }
 
 export function isOne(node: TreeNode): boolean {
-  if (node.type === "INTEGER") return node.value === 1n;
-  return false;
+  return (
+    node.type === "NUMERICAL" &&
+    node.numerator === node.denominator &&
+    node.exponent === 0n
+  );
 }
 
 export function isTwo(node: TreeNode): boolean {
-  if (node.type === "INTEGER") return node.value === 2n;
-  return false;
+  return (
+    node.type === "NUMERICAL" &&
+    node.numerator === 2n * node.denominator &&
+    node.exponent === 0n
+  );
 }
 
 export function isNegativeOne(node: TreeNode): boolean {
-  if (node.type === "INTEGER") return node.value === -1n;
-  return false;
+  return (
+    node.type === "NUMERICAL" &&
+    node.numerator === -node.denominator &&
+    node.exponent === 0n
+  );
 }
 
 export function isHalf(node: TreeNode): boolean {
   return (
-    node.type === "RATIONAL" &&
+    node.type === "NUMERICAL" &&
     node.numerator === 5n &&
     node.denominator === 1n &&
     node.exponent === -1n
   );
 }
 
-export function isHalfInteger(node: Rational): boolean {
+export function isHalfInteger(node: NumericalNode): boolean {
   return (
     node.denominator === 1n &&
     node.exponent === -1n &&
@@ -55,15 +61,17 @@ export function isHalfInteger(node: Rational): boolean {
   );
 }
 
-export function isDecimal(node: Rational): boolean {
+export function isDecimal(node: NumericalNode): boolean {
   return (
     node.denominator === 1n &&
-    (node.decimal || isAbovePowThreshold(10n, node.exponent))
+    (node.decimal ||
+      node.exponent >= 0n ||
+      isAbovePowThreshold(10n, node.exponent))
   );
 }
 
 export function isNumerical(node: TreeNode): node is NumericalNode {
-  return node.type === "INTEGER" || node.type === "RATIONAL";
+  return node.type === "NUMERICAL";
 }
 
 export function isI(node: TreeNode): node is SymbolNode<"i"> {
@@ -96,18 +104,21 @@ export function isFunction<Name extends string>(
   );
 }
 
-export function tryGetIntegerValue(node: TreeNode): bigint | null {
-  if (node.type === "INTEGER") return node.value;
-  return null;
+export function tryToInteger(node: TreeNode): bigint | null {
+  if (node.type !== "NUMERICAL") return null;
+  const { numerator, denominator, exponent } = node;
+  if (denominator !== 1n || exponent < 0n) return null;
+  if (isAbovePowThreshold(10n, exponent)) return null;
+  return numerator * 10n ** exponent;
 }
 
 export function isEvenInteger(node: TreeNode): boolean {
-  const int = tryGetIntegerValue(node);
+  const int = tryToInteger(node);
   return !(!int || int & 1n);
 }
 
 export function isOddInteger(node: TreeNode): boolean {
-  const int = tryGetIntegerValue(node);
+  const int = tryToInteger(node);
   return !!(int && int & 1n);
 }
 
@@ -120,7 +131,7 @@ export function startsWithNegSign(node: TreeNode): boolean {
 }
 
 export function isEvenRoot(exp: TreeNode): boolean {
-  if (exp.type !== "RATIONAL") return false;
+  if (!isNumerical(exp)) return false;
   if (exp.exponent >= 0n || exp.numerator === 0n) return false;
 
   const e = -exp.exponent;

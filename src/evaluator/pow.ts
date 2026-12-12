@@ -7,17 +7,13 @@ import {
   isNegativeNumber,
   isNumerical,
   isOne,
+  tryToInteger,
 } from "#lib/assertions";
 import { HALF, I, TWO } from "#lib/constants";
-import {
-  fromDecimal,
-  fromFraction,
-  negate,
-  normalizeRational,
-  toRational,
-} from "#lib/convert";
+import { decimal, fraction, int, rational } from "#lib/convert";
 import { isEqual } from "#lib/equality";
 import { tryToFraction } from "#lib/fraction";
+import { negate } from "#lib/negate";
 import type {
   Add,
   DefinedNode,
@@ -25,7 +21,7 @@ import type {
   Subtract,
   TreeNode,
 } from "#lib/nodes";
-import { Integer, Multiply, Power, Undefined } from "#lib/nodes";
+import { Multiply, Power, Undefined } from "#lib/nodes";
 import { gcd } from "#math/gcd";
 import { extractNthRoot, extractPerfectPower } from "#math/iroot";
 import { floorMod } from "#math/modulo";
@@ -39,18 +35,16 @@ import {
 } from "./numeric";
 
 function evaluateIntegerPower(base: NumericalNode, exp: bigint): TreeNode {
-  const r = toRational(base);
-
   const [num, den, e] =
     exp > 0n
-      ? [r.numerator, r.denominator, exp]
-      : [r.denominator, r.numerator, -exp];
+      ? [base.numerator, base.denominator, exp]
+      : [base.denominator, base.numerator, -exp];
 
   if (isAbovePowThreshold(num, e) || isAbovePowThreshold(den, e)) {
-    return new Power(base, new Integer(exp));
+    return new Power(base, int(exp));
   }
 
-  return normalizeRational(num ** e, den ** e, r.exponent * exp, r.decimal);
+  return rational(num ** e, den ** e, base.exponent * exp, base.decimal);
 }
 
 export function evaluateNumericPower(
@@ -58,23 +52,21 @@ export function evaluateNumericPower(
   left: NumericalNode,
   right: NumericalNode,
 ): TreeNode | null {
-  if (right.type === "INTEGER") return evaluateIntegerPower(left, right.value);
+  const n = tryToInteger(right);
+  if (n) return evaluateIntegerPower(left, n);
 
   const exp = tryToFraction(right);
   if (!exp) return null;
   let { numerator: expNum, denominator: expDen } = exp;
 
-  const r = toRational(left);
-  const quo = r.exponent / expDen;
-  const rem = r.exponent % expDen;
+  const quo = left.exponent / expDen;
+  const rem = left.exponent % expDen;
 
-  const base = tryToFraction(
-    normalizeRational(r.numerator, r.denominator, rem),
-  );
+  const base = tryToFraction(rational(left.numerator, left.denominator, rem));
   if (!base) return null;
   const { numerator: rawNum, denominator: rawDen } = base;
 
-  const scale = fromDecimal(1n, quo * expNum);
+  const scale = decimal(1n, quo * expNum);
 
   const isNegBase = rawNum < 0n;
   if (isNegBase && expDen % 2n === 0n) return null;
@@ -99,12 +91,10 @@ export function evaluateNumericPower(
     den = den === 1n ? 1n : denPow.base ** (denPow.exp / k);
     reducedBase = true;
 
-    const reducedExp = fromFraction(expNum * k, expDen);
-    if (reducedExp.type === "INTEGER") {
-      const mag = evaluateIntegerPower(
-        fromFraction(absNum, den),
-        reducedExp.value,
-      );
+    const reducedExp = fraction(expNum * k, expDen);
+    const rExpInt = tryToInteger(reducedExp);
+    if (rExpInt) {
+      const mag = evaluateIntegerPower(fraction(absNum, den), rExpInt);
       if (mag.type === "POWER") return null;
       return ctx.multiply(isNegResult ? negate(mag) : mag, scale);
     }
@@ -118,7 +108,7 @@ export function evaluateNumericPower(
   const denRoot = extractNthRoot(den, expDen);
 
   if (numRoot.inside === 1n && denRoot.inside === 1n) {
-    const root = fromFraction(numRoot.outside, denRoot.outside);
+    const root = fraction(numRoot.outside, denRoot.outside);
     const mag = expNum === 1n ? root : evaluateIntegerPower(root, expNum);
     if (mag.type === "POWER") return null;
     return ctx.multiply(isNegResult ? negate(mag) : mag, scale);
@@ -139,11 +129,11 @@ export function evaluateNumericPower(
     return null;
   }
 
-  const extracted = fromFraction(numRoot.outside, denRoot.outside);
+  const extracted = fraction(numRoot.outside, denRoot.outside);
   const outerFromRoot = evaluateIntegerPower(extracted, expNum);
   if (outerFromRoot.type === "POWER") return null;
 
-  const innerBase = fromFraction(numRoot.inside, denRoot.inside);
+  const innerBase = fraction(numRoot.inside, denRoot.inside);
   const outerFromWhole = evaluateIntegerPower(innerBase, wholeExp);
   if (outerFromWhole.type === "POWER") return null;
 
@@ -159,13 +149,10 @@ export function evaluateNumericPower(
   const radRoot = extractNthRoot(radicand, expDen);
 
   let outer = ctx.multiply(ctx.multiply(outerFromRoot, outerFromWhole), scale);
-  outer = ctx.multiply(outer, fromFraction(radRoot.outside, denRoot.inside));
+  outer = ctx.multiply(outer, fraction(radRoot.outside, denRoot.inside));
 
   const radPow = extractPerfectPower(radRoot.inside);
-  const innerPower = new Power(
-    new Integer(radPow.base),
-    fromFraction(radPow.exp, expDen),
-  );
+  const innerPower = new Power(int(radPow.base), fraction(radPow.exp, expDen));
 
   if (isNegResult) outer = negate(outer);
   return isOne(outer) ? innerPower : new Multiply(outer, innerPower);
@@ -181,10 +168,10 @@ export function tryExponentiateSymbolic(
       return ctx.power(ctx.negate(left), right);
     }
 
-    if (right.type === "RATIONAL" && isHalfInteger(right)) {
+    if (right.type === "NUMERICAL" && isHalfInteger(right)) {
       const denested = tryDenestQuadraticSurd(ctx, left);
       if (denested) {
-        return ctx.power(denested, new Integer(right.numerator / 5n));
+        return ctx.power(denested, int(right.numerator / 5n));
       }
     }
   }

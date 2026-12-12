@@ -7,11 +7,11 @@ import {
   isNegativeOne,
   isOne,
   isZero,
-  tryGetIntegerValue,
+  tryToInteger,
 } from "#lib/assertions";
 import { I, MINUS_ONE, ONE, ZERO } from "#lib/constants";
-import { negate } from "#lib/convert";
 import { tryToFraction } from "#lib/fraction";
+import { negate } from "#lib/negate";
 import type { Add, DefinedNode, Subtract, TreeNode } from "#lib/nodes";
 import { FunctionCall, Power } from "#lib/nodes";
 
@@ -180,14 +180,14 @@ export function tryComplexPower(
 ): TreeNode | null {
   if (isI(left)) {
     if (
-      right.type === "RATIONAL" &&
+      right.type === "NUMERICAL" &&
       right.denominator === 1n &&
       right.exponent >= 2n
     ) {
       return ONE;
     }
 
-    const expInt = tryGetIntegerValue(right);
+    const expInt = tryToInteger(right);
     if (expInt) {
       switch (expInt & 3n) {
         case 0n:

@@ -1,6 +1,6 @@
 import { isNegativeNumber } from "#lib/assertions";
 import { HALF, MINUS_ONE, ONE, TWO, ZERO } from "#lib/constants";
-import { negate } from "#lib/convert";
+import { negate } from "#lib/negate";
 import type { TreeNode } from "#lib/nodes";
 import { Add, Subtract } from "#lib/nodes";
 

@@ -80,8 +80,7 @@ export class Evaluator {
 
   public simplify(node: TreeNode): TreeNode {
     switch (node.type) {
-      case "INTEGER":
-      case "RATIONAL":
+      case "NUMERICAL":
       case "UNDEFINED":
         return node;
 

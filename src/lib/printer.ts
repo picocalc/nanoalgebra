@@ -3,15 +3,20 @@ import {
   isAddOrSubtract,
   isDecimal,
   isHalf,
+  isNegativeOne,
   isNumerical,
   startsWithNegSign,
 } from "./assertions";
 import { tryToFraction } from "./fraction";
-import type { BinaryNode, DefinedNodeType, Rational, TreeNode } from "./nodes";
+import type {
+  BinaryNode,
+  DefinedNodeType,
+  NumericalNode,
+  TreeNode,
+} from "./nodes";
 
 const PRECEDENCE = {
-  INTEGER: 4,
-  RATIONAL: 4,
+  NUMERICAL: 4,
   SYMBOL: 4,
   FUNCTION: 4,
   POWER: 3,
@@ -24,7 +29,7 @@ const PRECEDENCE = {
 
 function getPrecedence(node: TreeNode): number {
   if (node.type === "UNDEFINED") return getPrecedence(node.node);
-  if (node.type === "RATIONAL" && !isDecimal(node)) return 2;
+  if (node.type === "NUMERICAL" && !isDecimal(node)) return 2;
   if (isSqrtPower(node)) return PRECEDENCE.FUNCTION;
   return PRECEDENCE[node.type];
 }
@@ -48,8 +53,7 @@ function canJuxtaposeAfterNumber(node: TreeNode): boolean {
 
 function startsWithDigit(node: TreeNode): boolean {
   if (node.type === "UNDEFINED") return startsWithDigit(node.node);
-  if (node.type === "INTEGER") return node.value >= 0n;
-  if (node.type === "RATIONAL") return node.numerator >= 0n;
+  if (node.type === "NUMERICAL") return node.numerator >= 0n;
   if (node.type === "FUNCTION" && node.name === "factorial") {
     return startsWithDigit(node.arg);
   }
@@ -81,10 +85,7 @@ function printNode(node: TreeNode, u = false): string {
     case "UNDEFINED":
       return u ? printNode(node.node, true) : node.toString();
 
-    case "INTEGER":
-      return node.value.toString();
-
-    case "RATIONAL":
+    case "NUMERICAL":
       return formatRational(node);
 
     case "ADD":
@@ -96,10 +97,8 @@ function printNode(node: TreeNode, u = false): string {
     case "MULTIPLY": {
       const { left, right } = node;
       if (
-        left.type === "INTEGER" &&
-        left.value === -1n &&
-        right.type !== "INTEGER" &&
-        !(right.type === "RATIONAL" && isDecimal(right)) &&
+        isNegativeOne(left) &&
+        !(right.type === "NUMERICAL" && isDecimal(right)) &&
         right.type !== "UNDEFINED" &&
         !startsWithNegSign(right)
       ) {
@@ -113,14 +112,11 @@ function printNode(node: TreeNode, u = false): string {
           : printNode(right, u);
         return `-${r}`;
       }
-      if (canJuxtaposeAfterNumber(right)) {
-        if (
-          left.type === "INTEGER" ||
-          (left.type === "RATIONAL" && isDecimal(left))
-        ) {
-          return `${printNode(left, u)}${printNode(right, u)}`;
-        }
-        if (left.type === "RATIONAL") {
+      if (left.type === "NUMERICAL") {
+        if (canJuxtaposeAfterNumber(right)) {
+          if (isDecimal(left)) {
+            return `${printNode(left, u)}${printNode(right, u)}`;
+          }
           const frac = tryToFraction(left);
           if (frac) {
             const coeff =
@@ -132,16 +128,12 @@ function printNode(node: TreeNode, u = false): string {
             return `${coeff}${printNode(right, u)}/${frac.denominator}`;
           }
         }
-      }
-      if (
-        left.type === "RATIONAL" &&
-        right.type === "FUNCTION" &&
-        startsWithDigit(right)
-      ) {
-        const frac = tryToFraction(left);
-        if (frac && (frac.numerator === 1n || frac.numerator === -1n)) {
-          const sign = frac.numerator === -1n ? "-" : "";
-          return `${sign}${printNode(right, u)}/${frac.denominator}`;
+        if (right.type === "FUNCTION" && startsWithDigit(right)) {
+          const frac = tryToFraction(left);
+          if (frac && (frac.numerator === 1n || frac.numerator === -1n)) {
+            const sign = frac.numerator === -1n ? "-" : "";
+            return `${sign}${printNode(right, u)}/${frac.denominator}`;
+          }
         }
       }
       return printBinary(node, " * ", u);
@@ -194,7 +186,7 @@ function formatDecimal(whole: bigint, exponent: bigint): string {
   return isNegative ? `-${result}` : result;
 }
 
-function formatRational(node: Rational): string {
+function formatRational(node: NumericalNode): string {
   const { numerator, denominator, exponent } = node;
   if (isDecimal(node)) return formatDecimal(numerator, exponent);
   const frac = tryToFraction(node);

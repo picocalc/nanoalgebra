@@ -5,10 +5,7 @@ import { isAbovePowThreshold } from "./assertions";
 import type { TreeNode } from "./nodes";
 
 export function tryToFraction(node: TreeNode): Fraction | null {
-  if (node.type === "INTEGER") {
-    return { numerator: node.value, denominator: 1n };
-  }
-  if (node.type !== "RATIONAL") return null;
+  if (node.type !== "NUMERICAL") return null;
   const { numerator, denominator, exponent } = node;
   if (exponent === 0n) return { numerator, denominator };
   if (isAbovePowThreshold(10n, exponent)) return null;

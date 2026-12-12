@@ -4,14 +4,15 @@ import {
   isNumerical,
   isOne,
   isZero,
-  tryGetIntegerValue,
+  tryToInteger,
 } from "#lib/assertions";
 import { MINUS_ONE, ONE } from "#lib/constants";
-import { fromFraction, negate } from "#lib/convert";
+import { fraction, int } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
 import { tryToFraction } from "#lib/fraction";
+import { negate } from "#lib/negate";
 import type { TreeNode } from "#lib/nodes";
-import { FunctionCall, Integer, Power } from "#lib/nodes";
+import { FunctionCall, Power } from "#lib/nodes";
 import { factorialQuotient } from "#math/factorial";
 import { lcm } from "#math/lcm";
 
@@ -94,7 +95,7 @@ function tryMergeFactorPair(
     if (a.abs === b.abs) {
       let negateResult = false;
       if (negBase && !a.abs) {
-        const bIntExp = tryGetIntegerValue(b.exp);
+        const bIntExp = tryToInteger(b.exp);
         if (bIntExp === null) return null;
         negateResult = (bIntExp & 1n) !== 0n;
       }
@@ -116,8 +117,8 @@ function tryMergeFactorPair(
         if (!f1 || !f2 || !fTotal) return null;
         const rootDenom = lcm(f1.denominator, f2.denominator);
         const outerExp = (fTotal.numerator * rootDenom) / fTotal.denominator;
-        const rootNode = ctx.power(a.base, fromFraction(1n, rootDenom));
-        const res = new Power(rootNode, new Integer(outerExp));
+        const rootNode = ctx.power(a.base, fraction(1n, rootDenom));
+        const res = new Power(rootNode, int(outerExp));
         return negateResult ? [MINUS_ONE, res] : [res];
       }
       const packed = packBase(ctx, a.base, totalExp, a.abs);
@@ -134,15 +135,15 @@ function tryMergeFactorPair(
     }
 
     const [uExp, absExp] = a.abs ? [bExp, a.exp] : [a.exp, bExp];
-    const n = tryGetIntegerValue(uExp);
+    const n = tryToInteger(uExp);
     const rem = n !== null ? n % 2n : 0n;
     const even = n !== null ? n - rem : 0n;
     if (even === 0n || (negBase && rem !== 0n)) return null;
 
-    const totalAbs = ctx.add(new Integer(even), absExp);
+    const totalAbs = ctx.add(int(even), absExp);
     const merged: TreeNode[] = [];
     if (rem !== 0n) {
-      merged.push(packBase(ctx, a.base, new Integer(rem), false));
+      merged.push(packBase(ctx, a.base, int(rem), false));
     }
     if (!isZero(totalAbs)) {
       merged.push(packBase(ctx, a.base, totalAbs, true));
@@ -191,13 +192,13 @@ function tryMergeFactorPair(
   if (!isDivide) return null;
 
   if (a.base.name === "factorial" && b.base.name === "factorial") {
-    const n = tryGetIntegerValue(a.base.arg);
-    const m = tryGetIntegerValue(b.base.arg);
+    const n = tryToInteger(a.base.arg);
+    const m = tryToInteger(b.base.arg);
     if (n === null || m === null || n < 0n || m < 0n) return null;
     const [low, high] = n > m ? [m, n] : [n, m];
     const quotient = factorialQuotient(high, low);
     if (quotient === null) return null;
-    return [ctx.power(new Integer(quotient), n > m ? a.exp : negate(a.exp))];
+    return [ctx.power(int(quotient), n > m ? a.exp : negate(a.exp))];
   }
 
   if (a.base.name === "log" && b.base.name === "log") {

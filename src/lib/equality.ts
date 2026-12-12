@@ -1,5 +1,5 @@
 import { isAddOrSubtract, isEvenInteger, isOddInteger } from "./assertions";
-import { negate } from "./convert";
+import { negate } from "./negate";
 import type { TreeNode } from "./nodes";
 
 function flattenAdditive(
@@ -81,10 +81,7 @@ export function isEqual(left: TreeNode, right: TreeNode): boolean {
   if (left.type === "SYMBOL" && right.type === "SYMBOL") {
     return left.name === right.name;
   }
-  if (left.type === "INTEGER" && right.type === "INTEGER") {
-    return left.value === right.value;
-  }
-  if (left.type === "RATIONAL" && right.type === "RATIONAL") {
+  if (left.type === "NUMERICAL" && right.type === "NUMERICAL") {
     return (
       left.numerator === right.numerator &&
       left.denominator === right.denominator &&
