@@ -1,7 +1,7 @@
 import { isFunction, isNumerical, isOne, isTwo, isZero } from "#lib/assertions";
 import { ONE } from "#lib/constants";
-import { negate } from "#lib/convert";
 import { isEqual, isNegateEqual } from "#lib/equality";
+import { negate } from "#lib/negate";
 import type { NumericalNode, TreeNode } from "#lib/nodes";
 import { Multiply } from "#lib/nodes";
 

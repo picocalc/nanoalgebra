@@ -9,7 +9,7 @@ import type { EvalContext } from "./context";
 export function hasRadical(node: TreeNode): boolean {
   if (node.type === "POWER") {
     if (
-      node.right.type === "RATIONAL" &&
+      node.right.type === "NUMERICAL" &&
       (node.right.denominator !== 1n || node.right.exponent < 0n)
     ) {
       return true;

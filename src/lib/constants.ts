@@ -1,12 +1,13 @@
-import { Rational, Integer, Power, SymbolNode } from "./nodes";
+import { fraction, int } from "./convert";
+import { NumericalNode, Power, SymbolNode } from "./nodes";
 
-export const ZERO: Integer = new Integer(0);
-export const ONE: Integer = new Integer(1);
-export const TWO: Integer = new Integer(2);
-export const THREE: Integer = new Integer(3);
-export const MINUS_ONE: Integer = new Integer(-1);
+export const ZERO: NumericalNode = int(0n);
+export const ONE: NumericalNode = int(1n);
+export const TWO: NumericalNode = int(2n);
+export const THREE: NumericalNode = int(3n);
+export const MINUS_ONE: NumericalNode = int(-1n);
 
-export const HALF: Rational = new Rational(5n, 1n, -1n);
+export const HALF: NumericalNode = fraction(1n, 2n);
 
 export const SQRT_THREE: Power = new Power(THREE, HALF);
 

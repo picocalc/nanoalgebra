@@ -1,17 +1,12 @@
-import {
-  isAbovePowThreshold,
-  isOne,
-  tryGetIntegerValue,
-} from "#lib/assertions";
+import { isAbovePowThreshold, isOne, tryToInteger } from "#lib/assertions";
 import { ZERO } from "#lib/constants";
-import { normalizeRational, toRational } from "#lib/convert";
-import type { NumericalNode, Power, Rational } from "#lib/nodes";
-import { Integer } from "#lib/nodes";
+import { int, rational } from "#lib/convert";
+import type { NumericalNode, Power } from "#lib/nodes";
 import { floorMod, modPow } from "#math/modulo";
 
 function alignExponents(
-  a: Rational,
-  b: Rational,
+  a: NumericalNode,
+  b: NumericalNode,
 ): { c1: bigint; c2: bigint; exp: bigint } | null {
   if (isAbovePowThreshold(10n, a.exponent - b.exponent)) return null;
   const exp = a.exponent < b.exponent ? a.exponent : b.exponent;
@@ -27,29 +22,27 @@ export function evaluateNumericBinary(
   right: NumericalNode,
   subtract = false,
 ): NumericalNode | null {
-  const a = toRational(left);
-  const b = toRational(right);
-  const aligned = alignExponents(a, b);
+  const aligned = alignExponents(left, right);
   if (!aligned) return null;
 
   const { c1, c2, exp } = aligned;
-  if (a.denominator === b.denominator) {
-    return normalizeRational(
+  if (left.denominator === right.denominator) {
+    return rational(
       subtract ? c1 - c2 : c1 + c2,
-      a.denominator,
+      left.denominator,
       exp,
-      a.decimal && b.decimal,
+      left.decimal && right.decimal,
     );
   }
 
   const num = subtract
-    ? c1 * b.denominator - c2 * a.denominator
-    : c1 * b.denominator + c2 * a.denominator;
-  return normalizeRational(
+    ? c1 * right.denominator - c2 * left.denominator
+    : c1 * right.denominator + c2 * left.denominator;
+  return rational(
     num,
-    a.denominator * b.denominator,
+    left.denominator * right.denominator,
     exp,
-    a.decimal && b.decimal,
+    left.decimal && right.decimal,
   );
 }
 
@@ -57,13 +50,11 @@ export function evaluateNumericMultiply(
   left: NumericalNode,
   right: NumericalNode,
 ): NumericalNode {
-  const a = toRational(left);
-  const b = toRational(right);
-  return normalizeRational(
-    a.numerator * b.numerator,
-    a.denominator * b.denominator,
-    a.exponent + b.exponent,
-    a.decimal && b.decimal,
+  return rational(
+    left.numerator * right.numerator,
+    left.denominator * right.denominator,
+    left.exponent + right.exponent,
+    left.decimal && right.decimal,
   );
 }
 
@@ -72,12 +63,10 @@ export function evaluateNumericDivide(
   right: NumericalNode,
 ): NumericalNode {
   if (isOne(right)) return left;
-  const a = toRational(left);
-  const b = toRational(right);
-  return normalizeRational(
-    a.numerator * b.denominator,
-    a.denominator * b.numerator,
-    a.exponent - b.exponent,
+  return rational(
+    left.numerator * right.denominator,
+    left.denominator * right.numerator,
+    left.exponent - right.exponent,
   );
 }
 
@@ -85,51 +74,48 @@ export function evaluateNumericMod(
   left: NumericalNode,
   right: NumericalNode,
 ): NumericalNode | null {
-  const a = toRational(left);
-  const b = toRational(right);
-
   if (
-    a.denominator === 1n &&
-    b.denominator === 1n &&
-    a.exponent >= 0n &&
-    b.exponent >= 0n &&
-    !isAbovePowThreshold(10n, b.exponent)
+    left.denominator === 1n &&
+    right.denominator === 1n &&
+    left.exponent >= 0n &&
+    right.exponent >= 0n &&
+    !isAbovePowThreshold(10n, right.exponent)
   ) {
-    const mod = b.numerator * 10n ** b.exponent;
-    const pow10 = modPow(10n, a.exponent, mod < 0n ? -mod : mod);
-    const rem = floorMod((a.numerator % mod) * pow10, mod);
-    return new Integer(rem);
+    const mod = right.numerator * 10n ** right.exponent;
+    const pow10 = modPow(10n, left.exponent, mod < 0n ? -mod : mod);
+    const rem = floorMod((left.numerator % mod) * pow10, mod);
+    return int(rem);
   }
 
-  const aligned = alignExponents(a, b);
+  const aligned = alignExponents(left, right);
   if (!aligned) return null;
 
   const { c1, c2, exp } = aligned;
-  return normalizeRational(
-    floorMod(c1 * b.denominator, c2 * a.denominator),
-    a.denominator * b.denominator,
+  return rational(
+    floorMod(c1 * right.denominator, c2 * left.denominator),
+    left.denominator * right.denominator,
     exp,
-    a.decimal && b.decimal,
+    left.decimal && right.decimal,
   );
 }
 
 export function evaluatePowerMod(
   power: Power,
   right: NumericalNode,
-): Integer | null {
-  const mod = tryGetIntegerValue(right);
-  const exp = tryGetIntegerValue(power.right);
+): NumericalNode | null {
+  const mod = tryToInteger(right);
+  const exp = tryToInteger(power.right);
   if (!mod || !exp || exp <= 0n) return null;
 
   const m = mod < 0n ? -mod : mod;
   if (m === 1n) return ZERO;
 
   let b: bigint;
-  const base = tryGetIntegerValue(power.left);
+  const base = tryToInteger(power.left);
   if (base !== null) {
     b = floorMod(base, m);
   } else if (
-    power.left.type === "RATIONAL" &&
+    power.left.type === "NUMERICAL" &&
     power.left.denominator === 1n &&
     power.left.exponent >= 0n
   ) {
@@ -140,5 +126,5 @@ export function evaluatePowerMod(
   }
 
   const rem = modPow(b, exp, m);
-  return new Integer(floorMod(rem, mod));
+  return int(floorMod(rem, mod));
 }
