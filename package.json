@@ -38,6 +38,6 @@
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "tsdown": "0.23.9",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
